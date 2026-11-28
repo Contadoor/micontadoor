@@ -2,7 +2,7 @@
 import { CONFIG } from './config.js';
 import { crearApiReal, crearApiDemo } from './api.js';
 import { demo } from './demo.js';
-import { permisos, mensajeError, validarContrasena, conTrabajos, conReporte, normalizarImpuestos, normalizarImpuestosAnio, normalizarTerminos, normalizarMisTerminos, normalizarSolicitudes, normalizarIncorporacion, normalizarConvenios, normalizarReuniones, normalizarHorarios, validarSoporte, normalizarAvisos } from './datos.js';
+import { permisos, mensajeError, validarContrasena, conTrabajos, conReporte, normalizarImpuestos, normalizarImpuestosAnio, normalizarPagos, normalizarTerminos, normalizarMisTerminos, normalizarSolicitudes, normalizarIncorporacion, normalizarConvenios, normalizarReuniones, normalizarHorarios, validarSoporte, normalizarAvisos } from './datos.js';
 import { html, urlSegura, CORREO, sha256Hex, UUID } from './util.js';
 import { vIngreso, vRecuperar, vActivar, vTerminos, vFuera } from './vistas-acceso.js';
 import { tabs } from './vistas-comunes.js';
@@ -89,7 +89,7 @@ function ctx() {
     abiertos: st.abiertos, solicitudes: st.solicitudes, waMejora: WA_MEJORA, waEquipo: WA_EQUIPO, waAyuda: WA_AYUDA,
     incorporacion: st.incorporacion, misTerminos: st.cache.misTerminos,
     enlaceDoc: (u) => urlSegura(u, CONFIG.HOSTS_DOCUMENTOS),
-    avisos: st.avisos, pushEstado: st.pushEstado, convenios: st.convenios, reuniones: st.reuniones, aseCancelar: st.aseCancelar,
+    avisos: st.avisos, pushEstado: st.pushEstado, convenios: st.convenios, pagos: st.pagos, reuniones: st.reuniones, aseCancelar: st.aseCancelar,
     anualOk: anualDisponible(), anioPedido: st.anual?.anio ?? null,
   };
 }
@@ -280,6 +280,13 @@ async function cargarResumen() {
     catch (e) { if (ERR_CORTE.includes(e?.codigo)) throw e; conv = { estado: 'error' }; }
   }
   st.convenios = conv;
+  // MC-PAGOS-1 «Estado de tus pagos» (mc.mis_pagos): si falla o no está publicado, la tarjeta no aparece.
+  let pag = null;
+  if (st.api.capacidades.pagos && st.api.pagos) {
+    try { const j = await st.api.pagos(st.empresa.ref); pag = j ? normalizarPagos(j) : null; }
+    catch (e) { if (ERR_CORTE.includes(e?.codigo)) throw e; pag = null; }
+  }
+  st.pagos = pag;
   // ASESORÍAS AL DÍA: fuera del piloto el servidor responde MC_NO_PUBLICADO → la sección no aparece (null).
   st.reuniones = await cargarReuniones();
   st.aseNueva = {}; st.aseCancelar = null;

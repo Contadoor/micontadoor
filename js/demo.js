@@ -288,7 +288,7 @@ const AVISOS = {
     { id: 100, evento: 'cobranza', titulo: 'Tienes una factura pendiente 📄', texto: 'Revisa el detalle y cómo pagar en Mi cuenta. Si ya pagaste, gracias.', ruta: 'cuenta', h: 1 },
     { id: 105, evento: 'factura_lista', titulo: 'Tu factura de noviembre está lista 🧾', texto: 'Ya emitimos la factura de nuestros servicios de noviembre. Te llegó por correo con el PDF y el XML. Vence el día 10.', ruta: 'inicio', h: 1 },
     { id: 101, evento: 'reporte_listo', titulo: 'Tu reporte de octubre está listo 📊', texto: 'Revisa lo que pagas este mes y cómo llegamos a tu impuesto. También te llegó por correo.', ruta: 'reporte', h: 3 },
-    { id: 102, evento: 'pago_confirmado', titulo: 'Recibimos tu pago ✅', texto: 'Registramos tu pago. Puedes ver el detalle en Mi cuenta → Pagado.', ruta: 'cuenta/pagado', h: 20 },
+    { id: 102, evento: 'pago_confirmado', titulo: 'Recibimos tu pago ✅', texto: 'Gracias. Ya registramos tu pago a Contadoor. Puedes ver el detalle en Mi cuenta → Pagado.', ruta: 'cuenta/pagado', h: 20 },
     { id: 103, evento: 'tramite_avanzo', titulo: 'Tu trámite avanzó ✍️', texto: 'Firma en notaría', ruta: 'trabajos', h: 30, leido: true },
     { id: 104, evento: 'iva_vence', titulo: 'Tu IVA vence el 19 ⏰', texto: 'Revisa el monto en tu reporte y paga a tiempo para evitar multas e intereses.', ruta: 'reporte', h: 50, leido: true },
   ],
@@ -388,6 +388,15 @@ export const demo = {
     const r = this._reuBase().lista.find((x) => x.id === id && x.puede_cancelar);
     if (!r) return { ok: false, codigo: 'ASE_NO_CANCELABLE' };
     r.estado = 'cancelada'; r.puede_cancelar = false; return { ok: true, id };
+  },
+  /** Igual que mc.mis_pagos. Río: IVA pagado, cotizaciones pagando y un pago esperando fondos (cifras FICTICIAS); el resto, sin pagos. */
+  pagos(ref) {
+    if (!EMPRESAS.some((e) => e.ref === ref)) return null;
+    if (ref !== REF.rio) return { ok: true, ref, pagos: [] };
+    return { ok: true, ref, pagos: [
+      { id: 3, tipo: 'f29', concepto: 'IVA (F29)', periodo: '2026-10', monto: 985000, estado: 'pagado', pagado_el: '2026-11-19', vence: '2026-11-20' },
+      { id: 4, tipo: 'cotizaciones', concepto: 'Cotizaciones previsionales', periodo: '2026-10', monto: 412300, estado: 'pagando', pagado_el: null, vence: '2026-11-13' },
+      { id: 5, tipo: 'otro', concepto: 'Patente municipal', periodo: '2026-11', monto: 156000, estado: 'esperando_fondos', pagado_el: null, vence: '2026-11-30' }] };
   },
   /** Igual que mc.mis_convenios. Río: un convenio TGR activo (cifras FICTICIAS); el resto, sin convenios. */
   convenios(ref) {
