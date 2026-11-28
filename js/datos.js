@@ -467,7 +467,7 @@ export function normalizarIncorporacion(j) {
 }
 
 // ── MC-6 · Novedades (mc.avisos(p_ref, p_limite) → { ok, no_leidos, avisos:[{id, evento, titulo, texto, ruta, creado_at, leido}] }) ──
-export const EVENTOS_AVISO = { reporte_listo: 'reporte', factura_lista: 'reporte', impuesto_pagado: 'reporte', cotizaciones_pagadas: 'reporte', pago_realizado: 'reporte', faltan_compras: 'reporte', iva_vence: 'reporte', pago_confirmado: 'pagos', tramite_avanzo: 'trabajos', cobranza: 'pagos' };   // R3: cobranza = pagos (solo con Mi cuenta)
+export const EVENTOS_AVISO = { reporte_listo: 'reporte', factura_lista: 'reporte', fondos_recibidos: 'reporte', impuesto_pagado: 'reporte', cotizaciones_pagadas: 'reporte', pago_realizado: 'reporte', faltan_compras: 'reporte', iva_vence: 'reporte', pago_confirmado: 'pagos', tramite_avanzo: 'trabajos', cobranza: 'pagos' };   // R3: cobranza = pagos (solo con Mi cuenta)
 const RUTAS_AVISO = new Set(['inicio', 'reporte', 'cuenta', 'cuenta/pagado', 'trabajos', 'mas']);
 /**
  * Fail-closed: solo eventos conocidos, rutas de la lista, ids enteros y textos acotados. Defensa en profundidad del permiso por vínculo:
@@ -625,6 +625,16 @@ export function normalizarImpuestosAnio(j) {
 //   monto_total, monto_cuota, n_cuotas, fecha_inicio, fecha_termino, pagadas, saldo, cuotas:[{numero, monto, vence, estado:'pagada'|'pendiente'|'vencida'}] }] }
 const TIPOS_CONV = { TGR: 'Tesorería (TGR)', SII: 'SII', Otro: 'Convenio' };
 const EST_CUOTA = new Set(['pagada', 'pendiente', 'vencida']);
+// MC-PAGOS-1 · contrato mc.mis_pagos(p_ref) → { ok, ref, pagos:[{id, tipo, concepto, periodo, monto, estado, pagado_el, vence}] }. Fail-closed.
+const EST_PAGO = new Set(['esperando_fondos', 'fondos_parciales', 'en_revision', 'fondos_recibidos', 'por_pagar', 'pagando', 'pagado']);
+export function normalizarPagos(j) {
+  if (!j || j.ok !== true || !Array.isArray(j.pagos)) return { estado: 'error' };
+  const lista = j.pagos.filter((p) => p && Number.isInteger(p.id) && EST_PAGO.has(p.estado) && PER_GUION.test(String(p.periodo)) && texto(p.concepto, 80) && pesos(p.monto) !== null)
+    .slice(0, 30).map((p) => ({ id: p.id, concepto: texto(p.concepto, 80), periodo: p.periodo, monto: pesos(p.monto), estado: p.estado,
+      pagadoEl: p.estado === 'pagado' ? fechaOk(p.pagado_el) : null, vence: fechaOk(p.vence) }));
+  return { estado: 'ok', lista };
+}
+
 export function normalizarConvenios(j) {
   if (!j || j.ok !== true || !Array.isArray(j.convenios)) return { estado: 'error' };
   const lista = j.convenios.filter((c) => c && typeof c === 'object').slice(0, 20).map((c) => {
