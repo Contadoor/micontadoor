@@ -286,6 +286,7 @@ const hace = (h) => new Date(Date.now() - h * 3600 * 1000).toISOString();
 const AVISOS = {
   [REF.rio]: [
     { id: 100, evento: 'cobranza', titulo: 'Tienes una factura pendiente 📄', texto: 'Revisa el detalle y cómo pagar en Mi cuenta. Si ya pagaste, gracias.', ruta: 'cuenta', h: 1 },
+    { id: 105, evento: 'factura_lista', titulo: 'Tu factura de noviembre está lista 🧾', texto: 'Ya emitimos la factura de nuestros servicios de noviembre. Te llegó por correo con el PDF y el XML. Vence el día 10.', ruta: 'inicio', h: 1 },
     { id: 101, evento: 'reporte_listo', titulo: 'Tu reporte de octubre está listo 📊', texto: 'Revisa lo que pagas este mes y cómo llegamos a tu impuesto. También te llegó por correo.', ruta: 'reporte', h: 3 },
     { id: 102, evento: 'pago_confirmado', titulo: 'Pago confirmado ✅', texto: 'Registramos tu pago. Puedes ver el detalle en Mi cuenta → Pagado.', ruta: 'cuenta/pagado', h: 20 },
     { id: 103, evento: 'tramite_avanzo', titulo: 'Tu trámite avanzó ✍️', texto: 'Firma en notaría', ruta: 'trabajos', h: 30, leido: true },

@@ -3,7 +3,7 @@ import { html, fecha, hora } from './util.js';
 import { I } from './iconos.js';
 import { sub, vacio } from './vistas-comunes.js';
 
-const ICO = { reporte_listo: ['i-a', I.grafico], faltan_compras: ['i-n', I.documento], iva_vence: ['i-i', I.reloj], pago_confirmado: ['i-v', I.check], tramite_avanzo: ['i-m', I.llave], cobranza: ['i-n', I.tarjeta] };
+const ICO = { reporte_listo: ['i-a', I.grafico], factura_lista: ['i-v', I.documento], faltan_compras: ['i-n', I.documento], iva_vence: ['i-i', I.reloj], pago_confirmado: ['i-v', I.check], tramite_avanzo: ['i-m', I.llave], cobranza: ['i-n', I.tarjeta] };
 
 function cuando(iso) {
   if (!iso) return '';
