@@ -389,6 +389,16 @@ export const demo = {
     if (!r) return { ok: false, codigo: 'ASE_NO_CANCELABLE' };
     r.estado = 'cancelada'; r.puede_cancelar = false; return { ok: true, id };
   },
+  /** Igual que mc.mis_cartas. Río: una carta nueva con plazo y una antigua (texto FICTICIO); el resto, sin cartas. */
+  cartas(ref) {
+    if (!EMPRESAS.some((e) => e.ref === ref)) return null;
+    if (ref !== REF.rio) return { ok: true, ref, cartas: [] };
+    return { ok: true, ref, cartas: [
+      { id: '25100001', categoria: 'carta', titulo: 'Solicitud de corrección o nuevo requerimiento para resolver', fecha: '2026-11-26', medio: 'Correo Electrónico', plazo: '03-12-2026', nueva: true,
+        texto: 'Sr(a). contribuyente:\n\nLe informamos que su solicitud, para el trámite de Modificaciones, necesita que incorpore más antecedentes antes del 03-12-2026:\n\n- Adjuntar certificado de dominio vigente.\n\nPara agregar antecedentes utilice la misma aplicación que usó para iniciar el trámite en el sitio web del SII.\n\nSaluda atentamente,\nServicio de Impuestos Internos' },
+      { id: '24900002', categoria: 'carta', titulo: 'Respuesta al contribuyente', fecha: '2026-09-12', medio: 'Correo Electrónico', plazo: null, nueva: false,
+        texto: 'Estimado(a) Contribuyente:\n\nSu consulta fue respondida. Puede revisar el detalle en el sitio web del SII.\n\nServicio de Impuestos Internos' }] };
+  },
   /** Igual que mc.mis_pagos. Río: IVA pagado, cotizaciones pagando y un pago esperando fondos (cifras FICTICIAS); el resto, sin pagos. */
   pagos(ref) {
     if (!EMPRESAS.some((e) => e.ref === ref)) return null;

@@ -127,6 +127,7 @@ function observaciones(n) {
     <span class="xs bloque">${[x.fecha ? 'Recibida el ' + fecha(x.fecha, { anio: true }) : '', x.remitente ? 'de ' + x.remitente : ''].filter(Boolean).join(' · ')}</span>
     ${x.plazo ? html`<span class="sm bloque">Plazo para responder: ${x.plazo}</span>` : ''}
     ${x.nueva ? html`<span class="chip c-rev">Tu analista ya lo está revisando</span>` : ''}</div></div>`));
+  if (ca.disponible && ca.items.length) filas.push(html`<div class="li"><span class="ic i-m" aria-hidden="true">${I.documento}</span><div class="t"><b>¿Qué dicen tus cartas?</b><span class="sm">Lee el texto de cada carta y notificación del SII.</span></div><button type="button" class="btn lin auto" data-ir="cartas">Leer</button></div>`);
   const cu = n.obs.cumplimiento || { disponible: false };
   if (cu.disponible) filas.push(html`<div class="li"><span class="ic ${cu.cumple ? 'i-v' : 'i-n'}" aria-hidden="true">${cu.cumple ? '✓' : '!'}</span><div class="t"><b>Tu situación ante el SII</b>
     <span class="sm">${cu.cumple ? html`<span class="ok-txt">Al día ✓</span>` : 'Hay condiciones por regularizar'}${cu.estado ? ' · ' + cu.estado : ''}</span>

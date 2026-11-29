@@ -407,3 +407,7 @@ b.rojo{color:#E07A6E}
 .con-ic .ic{width:34px;height:34px;border-radius:10px}.con-ic .ic svg{width:18px;height:18px}
 .btn-ic{display:inline-flex;vertical-align:-4px;margin-right:8px}.btn-ic svg{width:18px;height:18px}
 .con-ic-xs{display:flex;align-items:center;gap:2px}.con-ic-xs .btn-ic{margin-right:4px}.con-ic-xs .btn-ic svg{width:15px;height:15px}
+
+/* MC-CARTAS-1: texto de la carta del SII tal cual (saltos de línea), legible y sin desbordar */
+.carta-texto{white-space:pre-line;overflow-wrap:anywhere;margin:10px 0 0;padding:12px 14px;border-radius:12px;background:var(--m-s);line-height:1.6}
+.carta-sii summary{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;cursor:pointer}

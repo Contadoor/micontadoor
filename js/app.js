@@ -2,7 +2,7 @@
 import { CONFIG } from './config.js';
 import { crearApiReal, crearApiDemo } from './api.js';
 import { demo } from './demo.js';
-import { permisos, mensajeError, validarContrasena, conTrabajos, conReporte, normalizarImpuestos, normalizarImpuestosAnio, normalizarPagos, normalizarTerminos, normalizarMisTerminos, normalizarSolicitudes, normalizarIncorporacion, normalizarConvenios, normalizarReuniones, normalizarHorarios, validarSoporte, normalizarAvisos } from './datos.js';
+import { permisos, mensajeError, validarContrasena, conTrabajos, conReporte, normalizarImpuestos, normalizarImpuestosAnio, normalizarPagos, normalizarCartasSii, normalizarTerminos, normalizarMisTerminos, normalizarSolicitudes, normalizarIncorporacion, normalizarConvenios, normalizarReuniones, normalizarHorarios, validarSoporte, normalizarAvisos } from './datos.js';
 import { html, urlSegura, CORREO, sha256Hex, UUID } from './util.js';
 import { vIngreso, vRecuperar, vActivar, vTerminos, vFuera } from './vistas-acceso.js';
 import { tabs } from './vistas-comunes.js';
@@ -11,6 +11,7 @@ import { vCuenta, vPago, vPreIva, vPreRenta, vTrabajos, vMas, vAcceso, hojaEmpre
 import { vImpuestos } from './vistas-impuestos.js';
 import { vAnio } from './vistas-anio.js';
 import { vConvenios } from './vistas-convenios.js';
+import { vCartas } from './vistas-cartas.js';
 import { vReuniones, vReunionNueva } from './vistas-reuniones.js';
 import { vTerminosServidor, vAyuda, vIncorporacion, hojaTerminos } from './vistas-apertura.js';
 import { registrarServiceWorker, estadoActual, activarAvisos, desactivarAvisos } from './push.js';
@@ -110,6 +111,7 @@ function vista(r, a) {
     }
     case 'prerenta': return vPreRenta(c);
     case 'trabajos': return vTrabajos(c);
+    case 'cartas': return st.api.capacidades.cartas ? vCartas(c, st.cache['cartas:' + st.empresa.ref]) : vCartas(c, null);
     case 'convenios': return vConvenios(c, st.convenios);
     case 'reuniones': return vReuniones(c, st.reuniones);
     case 'reunion-nueva': return vReunionNueva(c, st.reuniones, st.aseNueva);
@@ -181,6 +183,7 @@ function asegurarRuta(r) {
   if (r === 'terminos' && st.api?.capacidades?.terminosServidor && !st.terminosSrv) { cargarTerminos().then(pintar).catch(manejarError); return; }
   if (!st.sesion || !st.empresa) return;
   if (r === 'acceso' && st.api.capacidades.misTerminos) cargarUna('misTerminos', async () => normalizarMisTerminos(await st.api.misTerminos()));
+  if (r === 'cartas' && st.api.capacidades.cartas) { const ref = st.empresa.ref; cargarUna('cartas:' + ref, async () => normalizarCartasSii(await st.api.cartas(ref))); }
   if (r === 'ayuda' && st.api.capacidades.soporte) cargarUna('solicitudes', async () => normalizarSolicitudes(await st.api.misSolicitudes(st.empresa.ref)));
 }
 /** Términos del servidor: se muestran SOLO si el SHA-256 del texto calza con el que informa el servidor (fail-closed). */
