@@ -34,6 +34,7 @@ export function capacidadesDe(cfg) {
     incorporacion: !!r.INCORPORACION,
     convenios: !!r.MIS_CONVENIOS,
     pagos: !!r.MIS_PAGOS,
+    cartas: !!r.MIS_CARTAS,
     reuniones: !!(r.MIS_REUNIONES && r.REUNION_HORARIOS && r.REUNION_SOLICITAR && r.REUNION_CANCELAR),
     historialImpuestos: !!r.HISTORIAL_IMPUESTOS,
   };
@@ -144,6 +145,11 @@ export function crearApiReal(cfg) {
       return rpc(cfg.RPC.REUNION_SOLICITAR, { p_ref: ref, p_tema: tema, p_inicio: inicio, p_motivo: String(motivo).trim(), p_pagada: pagada === true });
     },
     async reunionCancelar(ref, id) { if (!UUID.test(ref)) throw new ErrorApi('MC_SIN_ACCESO'); return rpc(cfg.RPC.REUNION_CANCELAR, { p_ref: ref, p_id: id }); },
+    async cartas(ref) {
+      if (!cfg.RPC.MIS_CARTAS) return null;
+      if (!UUID.test(ref)) throw new ErrorApi('MC_SIN_ACCESO');
+      return rpc(cfg.RPC.MIS_CARTAS, { p_ref: ref });
+    },
     async pagos(ref) {
       if (!cfg.RPC.MIS_PAGOS) return null;
       if (!UUID.test(ref)) throw new ErrorApi('MC_SIN_ACCESO');
@@ -235,7 +241,7 @@ export function crearApiDemo(demo, opciones = {}) {
   const soporte = demo.soporteNuevo();
   return {
     modo: 'demo',
-    capacidades: { solicitudPago: opciones.solicitudes === true, terminosServidor: true, misTerminos: true, soporte: true, incorporacion: true, historialImpuestos: true, convenios: true, pagos: true, reuniones: true,
+    capacidades: { solicitudPago: opciones.solicitudes === true, terminosServidor: true, misTerminos: true, soporte: true, incorporacion: true, historialImpuestos: true, convenios: true, pagos: true, cartas: true, reuniones: true,
       // MC-6: en la demo hay Novedades siempre; el push se SIMULA (opciones.avisos = inactivo | activo | bloqueado | ios | no_soportado).
       novedades: true, push: true, pushDemo: opciones.avisos || 'inactivo' },
     tieneSesion: () => dentro,
@@ -266,6 +272,7 @@ export function crearApiDemo(demo, opciones = {}) {
     async reunionHorarios(ref, tema) { return espera(demo.reunionHorarios(ref, tema)); },
     async reunionSolicitar(ref, tema, inicio, motivo, pagada) { const r = demo.reunionSolicitar(ref, tema, inicio, motivo, pagada); if (!r.ok) throw new ErrorApi(r.codigo); return espera(r); },
     async reunionCancelar(ref, id) { const r = demo.reunionCancelar(ref, id); if (!r.ok) throw new ErrorApi(r.codigo); return espera(r); },
+    async cartas(ref) { const r = demo.cartas(ref); if (!r) throw new ErrorApi('MC_SIN_ACCESO'); return espera(r); },
     async pagos(ref) { const r = demo.pagos(ref); if (!r) throw new ErrorApi('MC_SIN_ACCESO'); return espera(r); },
     async convenios(ref) { const r = demo.convenios(ref); if (!r) throw new ErrorApi('MC_SIN_ACCESO'); return espera(r); },
     async incorporacion(ref) {

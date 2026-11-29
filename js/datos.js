@@ -467,8 +467,8 @@ export function normalizarIncorporacion(j) {
 }
 
 // ── MC-6 · Novedades (mc.avisos(p_ref, p_limite) → { ok, no_leidos, avisos:[{id, evento, titulo, texto, ruta, creado_at, leido}] }) ──
-export const EVENTOS_AVISO = { reporte_listo: 'reporte', factura_lista: 'reporte', fondos_recibidos: 'reporte', impuesto_pagado: 'reporte', cotizaciones_pagadas: 'reporte', pago_realizado: 'reporte', faltan_compras: 'reporte', iva_vence: 'reporte', pago_confirmado: 'pagos', tramite_avanzo: 'trabajos', cobranza: 'pagos' };   // R3: cobranza = pagos (solo con Mi cuenta)
-const RUTAS_AVISO = new Set(['inicio', 'reporte', 'cuenta', 'cuenta/pagado', 'trabajos', 'mas']);
+export const EVENTOS_AVISO = { reporte_listo: 'reporte', factura_lista: 'reporte', carta_sii: 'reporte', fondos_recibidos: 'reporte', impuesto_pagado: 'reporte', cotizaciones_pagadas: 'reporte', pago_realizado: 'reporte', faltan_compras: 'reporte', iva_vence: 'reporte', pago_confirmado: 'pagos', tramite_avanzo: 'trabajos', cobranza: 'pagos' };   // R3: cobranza = pagos (solo con Mi cuenta)
+const RUTAS_AVISO = new Set(['inicio', 'reporte', 'cuenta', 'cuenta/pagado', 'trabajos', 'mas', 'cartas']);
 /**
  * Fail-closed: solo eventos conocidos, rutas de la lista, ids enteros y textos acotados. Defensa en profundidad del permiso por vínculo:
  * aunque el servidor ya filtra, sin Mi cuenta los avisos de pagos NO se muestran.
@@ -627,6 +627,16 @@ const TIPOS_CONV = { TGR: 'Tesorería (TGR)', SII: 'SII', Otro: 'Convenio' };
 const EST_CUOTA = new Set(['pagada', 'pendiente', 'vencida']);
 // MC-PAGOS-1 · contrato mc.mis_pagos(p_ref) → { ok, ref, pagos:[{id, tipo, concepto, periodo, monto, estado, pagado_el, vence}] }. Fail-closed.
 const EST_PAGO = new Set(['esperando_fondos', 'fondos_parciales', 'en_revision', 'fondos_recibidos', 'por_pagar', 'pagando', 'pagado']);
+// MC-CARTAS-1 · contrato mc.mis_cartas(p_ref) → { ok, ref, cartas:[{id, categoria, titulo, fecha, medio, plazo, nueva, texto|null}] }. Fail-closed.
+export function normalizarCartasSii(j) {
+  if (!j || j.ok !== true || !Array.isArray(j.cartas)) return { estado: 'error' };
+  const lista = j.cartas.filter((c) => c && /^[0-9]{1,18}$/.test(String(c.id)) && texto(c.titulo, 200)).slice(0, 40).map((c) => ({
+    id: String(c.id), categoria: c.categoria === 'notificacion' ? 'notificacion' : 'carta', titulo: texto(c.titulo, 200), fecha: fechaOk(c.fecha),
+    medio: texto(c.medio, 60) || '', plazo: texto(c.plazo, 120) || '', nueva: c.nueva === true,
+    texto: typeof c.texto === 'string' && c.texto.trim().length > 20 ? c.texto.trim().slice(0, 4000) : null }));
+  return { estado: 'ok', lista };
+}
+
 export function normalizarPagos(j) {
   if (!j || j.ok !== true || !Array.isArray(j.pagos)) return { estado: 'error' };
   const lista = j.pagos.filter((p) => p && Number.isInteger(p.id) && EST_PAGO.has(p.estado) && PER_GUION.test(String(p.periodo)) && texto(p.concepto, 80) && pesos(p.monto) !== null)

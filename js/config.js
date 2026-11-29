@@ -31,7 +31,8 @@ export const CONFIG = Object.freeze({
     SOPORTE_CREAR: 'soporte_crear',             // «Cuéntanos qué pasa» → folio MC-AAAA-NNNNN
     MIS_SOLICITUDES: 'mis_solicitudes',         // «Tus solicitudes»
     MIS_CONVENIOS: 'mis_convenios',
-    MIS_PAGOS: 'mis_pagos',                     // «Estado de tus pagos» en vivo (MC-PAGOS-1, 28-11)
+    MIS_PAGOS: 'mis_pagos',
+    MIS_CARTAS: 'mis_cartas',                   // «Tus cartas del SII» con lo que dicen (MC-CARTAS-1, 29-11)                     // «Estado de tus pagos» en vivo (MC-PAGOS-1, 28-11)
     // ASESORÍAS AL DÍA (28-11): reuniones con el equipo. El servidor responde MC_NO_PUBLICADO fuera del piloto → la sección no aparece.
     MIS_REUNIONES: 'mis_reuniones', REUNION_HORARIOS: 'reunion_horarios', REUNION_SOLICITAR: 'reunion_solicitar', REUNION_CANCELAR: 'reunion_cancelar',              // «Tus convenios» con la Tesorería / SII (MC-CONV-1, 28-11)
     INCORPORACION: 'mi_incorporacion',          // «Tu incorporación» (ONBOARDING-V2)
