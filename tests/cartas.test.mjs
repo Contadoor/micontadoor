@@ -53,5 +53,5 @@ test('Aviso carta_sii: se acepta y lleva a «cartas»', () => {
 });
 test('sw: versión nueva y la vista de trámites en el esqueleto', () => {
   const sw = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
-  assert.match(sw, /const VERSION = 'mc-v1\.0\.0-20';/); assert.ok(sw.includes("'/js/vistas-cartas.js'"));
+  assert.match(sw, /const VERSION = 'mc-v1\.0\.0-21';/); assert.ok(sw.includes("'/js/vistas-cartas.js'"));
 });
