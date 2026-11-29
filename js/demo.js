@@ -398,15 +398,39 @@ export const demo = {
     if (!r) return { ok: false, codigo: 'ASE_NO_CANCELABLE' };
     r.estado = 'cancelada'; r.puede_cancelar = false; return { ok: true, id };
   },
-  /** Igual que mc.mis_cartas. Río: una carta nueva con plazo y una antigua (texto FICTICIO); el resto, sin cartas. */
+  /** Igual que mc.mis_cartas (SII-PET 29-11: consolidado). Río: una solicitud de antecedentes por vencer, una petición en revisión, una cerrada
+   *  hace poco, una carta abierta y un historial (todo con números y textos FICTICIOS); el resto, sin cartas. */
   cartas(ref) {
     if (!EMPRESAS.some((e) => e.ref === ref)) return null;
-    if (ref !== REF.rio) return { ok: true, ref, cartas: [] };
-    return { ok: true, ref, cartas: [
-      { id: '25100001', categoria: 'carta', titulo: 'Solicitud de corrección o nuevo requerimiento para resolver', fecha: '2026-11-26', medio: 'Correo Electrónico', plazo: '03-12-2026', nueva: true,
-        texto: 'Sr(a). contribuyente:\n\nLe informamos que su solicitud, para el trámite de Modificaciones, necesita que incorpore más antecedentes antes del 03-12-2026:\n\n- Adjuntar certificado de dominio vigente.\n\nPara agregar antecedentes utilice la misma aplicación que usó para iniciar el trámite en el sitio web del SII.\n\nSaluda atentamente,\nServicio de Impuestos Internos' },
-      { id: '24900002', categoria: 'carta', titulo: 'Respuesta al contribuyente', fecha: '2026-09-12', medio: 'Correo Electrónico', plazo: null, nueva: false,
-        texto: 'Estimado(a) Contribuyente:\n\nSu consulta fue respondida. Puede revisar el detalle en el sitio web del SII.\n\nServicio de Impuestos Internos' }] };
+    if (ref !== REF.rio) return { ok: true, ref, cartas: [], vigentes: [], historial: [] };
+    const d = (n) => { const x = new Date(); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
+    const dma = (iso) => iso.slice(8, 10) + '-' + iso.slice(5, 7) + '-' + iso.slice(0, 4);
+    const ant = 'Sr(a). contribuyente:\n\nLe informamos que su solicitud N° 25100001, para el trámite de Modificaciones, necesita que incorpore más antecedentes antes del ' + dma(d(4)) + ':\n\n- Adjuntar certificado de dominio vigente.\n\nPara agregar antecedentes utilice la misma aplicación que usó para iniciar el trámite en el sitio web del SII.\n\nSaluda atentamente,\nServicio de Impuestos Internos';
+    const rec = (n, f, t) => 'Sr(a). contribuyente:\n\nHemos recibido su solicitud Folio ' + n + ' de fecha ' + dma(f) + ' para el trámite de ' + t + '.\n\nRevisaremos los antecedentes y le informaremos el resultado.\n\nServicio de Impuestos Internos';
+    const adm = (n, f, p) => 'Sr(a). contribuyente:\n\nLe informamos que su petición administrativa ' + n + ', recibida el ' + dma(f) + ', cumple con los requisitos formales, por lo que se encuentra admitida para su resolución.\n\nEl SII cuenta con un plazo máximo de ' + p + ' para dar respuesta a su petición.\n\nServicio de Impuestos Internos';
+    const cer = (n, r) => 'Sr(a). contribuyente:\n\nHemos efectuado revisión a su petición administrativa ' + n + '.\n\nEn respuesta a su solicitud, se informa que se ha realizado la siguiente acción: ' + r + '\n\nCon esta acción se da por concluida su petición administrativa.\n\nServicio de Impuestos Internos';
+    const resp = 'Estimado(a) Contribuyente:\n\nSu consulta fue respondida. Puede revisar el detalle en el sitio web del SII.\n\nServicio de Impuestos Internos';
+    return { ok: true, ref,
+      cartas: [
+        { id: '25100001', categoria: 'carta', titulo: 'Solicitud de corrección o nuevo requerimiento para resolver el trámite', fecha: d(-1), medio: 'Correo Electrónico', plazo: dma(d(4)), nueva: true, texto: ant },
+        { id: '24900002', categoria: 'carta', titulo: 'Respuesta al contribuyente', fecha: d(-20), medio: 'Correo Electrónico', plazo: null, nueva: false, texto: resp }],
+      vigentes: [
+        { tipo: 'solicitud', clave: '25100001', titulo: 'Solicitud N° 25100001', tramite: 'Modificaciones', numero: '25100001', estado: 'requiere_antecedentes', fecha: d(-1), fecha_ingreso: d(-2),
+          fecha_limite: d(4), nueva: true, pasos: [{ paso: 'antecedentes', fecha: d(-1), titulo: 'Solicitud de corrección', texto: ant }] },
+        { tipo: 'peticion', clave: '10000000011', titulo: 'Petición administrativa N° 10000000011', tramite: 'F22 - Formulario fuera de plazo', numero: '10000000011', estado: 'admitida',
+          fecha: d(-8), fecha_ingreso: d(-10), plazo_sii: '2 meses', plazo_sii_fecha: d(51), nueva: false,
+          pasos: [{ paso: 'recibida', fecha: d(-10), titulo: 'Petición administrativa recibida', texto: rec('10000000011', d(-10), 'F22 - Formulario fuera de plazo') },
+                  { paso: 'admitida', fecha: d(-8), titulo: 'Petición administrativa admitida', texto: adm('10000000011', d(-10), '2 Meses') }] },
+        { tipo: 'peticion', clave: '10000000012', titulo: 'Petición administrativa N° 10000000012', tramite: 'Solicitud de folios electrónicos y Timbraje Dctos', numero: '10000000012', estado: 'cerrada',
+          fecha: d(-3), fecha_ingreso: d(-9), resultado: 'Se autorizan los folios solicitados.', nueva: true,
+          pasos: [{ paso: 'recibida', fecha: d(-9), titulo: 'Petición administrativa recibida', texto: rec('10000000012', d(-9), 'Solicitud de folios electrónicos y Timbraje Dctos') },
+                  { paso: 'admitida', fecha: d(-8), titulo: 'Petición administrativa admitida', texto: adm('10000000012', d(-9), '5 Días') },
+                  { paso: 'cerrada', fecha: d(-3), titulo: 'Petición administrativa cerrada', texto: cer('10000000012', 'Se autorizan los folios solicitados.') }] },
+        { tipo: 'carta', clave: '24900002', titulo: 'Respuesta al contribuyente', estado: 'abierta', fecha: d(-20), medio: 'Correo Electrónico', nueva: false,
+          pasos: [{ paso: null, fecha: d(-20), titulo: 'Respuesta al contribuyente', texto: resp }] }],
+      historial: [
+        { tipo: 'peticion', clave: '10000000009', titulo: 'Petición administrativa N° 10000000009', tramite: 'Devoluciones de IVA', numero: '10000000009', estado: 'cerrada', fecha: d(-70), cierre: 'cerrada_sii', resultado: 'Se acoge la solicitud.' },
+        { tipo: 'notificacion', clave: '24800003', titulo: 'Notificación de Giro por Fuera de Plazo de Formulario Mensual', estado: 'abierta', fecha: d(-45), cierre: 'atendida' }] };
   },
   /** Igual que mc.mis_pagos. Río: IVA pagado, cotizaciones pagando y un pago esperando fondos (cifras FICTICIAS); el resto, sin pagos. */
   pagos(ref) {
