@@ -69,3 +69,11 @@ test('MC-PREIVA (26-11): Pre-IVA del mes en curso con su total estimado (IVA + P
   assert.doesNotMatch(s, /a hoy/);
   assert.match(String(vInicio(c)), /Estimado a fin de noviembre/);
 });
+test('trabajos especiales (TE-SIMPLE): solo etapas visibles, etapa actual marcada y SIN pago ni responsable', () => {
+  const t = String(vTrabajos(ctx(demo.refs.aromos)));
+  assert.ok(t.includes('TE-2026-045') && t.includes('Declaración de los F29 en el SII') && t.includes(' · ahora') && t.includes('Próximo paso: Declaración de los F29 en el SII'));   // ctx() envenena los textos
+  assert.ok(t.includes('A cargo de: tu equipo Contadoor') && t.includes('Avance 40 %'));
+  assert.ok(!t.includes('Pago del trabajo') && !/\$\d/.test(t));
+  const c = String(vTrabajos(ctx(demo.refs.aromos, { rol: 'consulta' })));
+  assert.ok(c.includes('TE-2026-045') && !c.includes('Pago del trabajo'));
+});

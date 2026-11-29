@@ -5,7 +5,7 @@
 //       cada sección: {disponible:false} | {sin_permiso:true} | {bloqueada:true, mejora:'comercial'}
 //       (MC-2…MC-5 agregarán los datos; aquí se esperan como {disponible:true, datos:{…}}).
 //   rechazo: { ok:false, codigo:'MC_SESION_INVALIDA'|'MC_BLOQUEADO'|'MC_SIN_ACCESO'|'MC_DATOS' }
-// Contrato MC-5 (gestoor-backend-mc5, 202611101410_mc5b_rpc_trabajos.sql):
+// Contrato de trabajos especiales: mc.trabajos de TE-SIMPLE (gestoor-backend 202611291110_te_simple_mc_trabajos.sql; mismo contrato que MC-5, pago = null en lo SIMPLE):
 //   mc.trabajos(p_ref, p_codigo?) → { ok, ref, seccion:{ disponible:true, datos:{ activos:[…], terminados:n } } }
 //       cada trabajo: { codigo, servicio, etapa, estado, avance|null, responsable|null, pasos:[{t,e,fecha}], proximo|null,
 //                       pago:{total,cuotas_total,pagado,pendiente,vencido,cuotas:[{n,monto,vence,estado,pagada_el}],factura} | {sin_permiso:true},
