@@ -628,13 +628,44 @@ const EST_CUOTA = new Set(['pagada', 'pendiente', 'vencida']);
 // MC-PAGOS-1 · contrato mc.mis_pagos(p_ref) → { ok, ref, pagos:[{id, tipo, concepto, periodo, monto, estado, pagado_el, vence}] }. Fail-closed.
 const EST_PAGO = new Set(['esperando_fondos', 'fondos_parciales', 'en_revision', 'fondos_recibidos', 'por_pagar', 'pagando', 'pagado']);
 // MC-CARTAS-1 · contrato mc.mis_cartas(p_ref) → { ok, ref, cartas:[{id, categoria, titulo, fecha, medio, plazo, nueva, texto|null}] }. Fail-closed.
+// SII-PET (29-11) · el mismo RPC trae además lo CONSOLIDADO:
+//   vigentes:[{ tipo:'peticion'|'solicitud'|'carta'|'notificacion', clave, titulo, tramite, numero, estado, fecha, fecha_ingreso, plazo_sii,
+//               plazo_sii_fecha, fecha_limite, resultado, medio, plazo, nueva, pasos:[{paso, fecha, titulo, texto}] }]
+//   historial:[{ tipo, clave, titulo, tramite, numero, estado, fecha, cierre:'cerrada_sii'|'atendida'|'antigua'|'sin_fecha', resultado }]
+// Si el servidor aún no trae «vigentes» (backend anterior), se arma desde «cartas» (cada carta = un ítem vigente). Lo que no se entiende no se muestra.
+const TIPOS_TRAM = new Set(['peticion', 'solicitud', 'carta', 'notificacion']);
+const EST_TRAM = new Set(['recibida', 'admitida', 'requiere_antecedentes', 'cerrada', 'abierta']);
+const PASOS_TRAM = new Set(['recibida', 'admitida', 'antecedentes', 'cerrada']);
+const CIERRES = new Set(['cerrada_sii', 'atendida', 'antigua', 'sin_fecha']);
+const CLAVE_TRAM = /^[A-Za-z0-9_-]{1,40}$/;
+const textoCarta = (x) => (typeof x === 'string' && x.trim().length > 20 ? x.trim().slice(0, 4000) : null);
+function cartaLegada(c) {
+  return { id: String(c.id), categoria: c.categoria === 'notificacion' ? 'notificacion' : 'carta', titulo: texto(c.titulo, 200), fecha: fechaOk(c.fecha),
+    medio: texto(c.medio, 60) || '', plazo: texto(c.plazo, 120) || '', nueva: c.nueva === true, texto: textoCarta(c.texto) };
+}
+function itemTramite(i) {
+  const tipo = i.tipo, grupo = tipo === 'peticion' || tipo === 'solicitud';
+  return { tipo, clave: String(i.clave), titulo: texto(i.titulo, 200), tramite: texto(i.tramite, 120), numero: grupo && /^[0-9]{6,18}$/.test(String(i.numero)) ? String(i.numero) : null,
+    estado: EST_TRAM.has(i.estado) ? i.estado : (grupo ? 'recibida' : 'abierta'), fecha: fechaOk(i.fecha), fechaIngreso: fechaOk(i.fecha_ingreso),
+    plazoSii: texto(i.plazo_sii, 30), plazoSiiFecha: fechaOk(i.plazo_sii_fecha), fechaLimite: fechaOk(i.fecha_limite), resultado: texto(i.resultado, 600),
+    medio: texto(i.medio, 60) || '', plazo: texto(i.plazo, 120) || '', nueva: i.nueva === true,
+    pasos: (Array.isArray(i.pasos) ? i.pasos : []).filter((p) => p && typeof p === 'object').slice(0, 10)
+      .map((p) => ({ paso: PASOS_TRAM.has(p.paso) ? p.paso : null, fecha: fechaOk(p.fecha), titulo: texto(p.titulo, 200) || '', texto: textoCarta(p.texto) })) };
+}
 export function normalizarCartasSii(j) {
   if (!j || j.ok !== true || !Array.isArray(j.cartas)) return { estado: 'error' };
-  const lista = j.cartas.filter((c) => c && /^[0-9]{1,18}$/.test(String(c.id)) && texto(c.titulo, 200)).slice(0, 40).map((c) => ({
-    id: String(c.id), categoria: c.categoria === 'notificacion' ? 'notificacion' : 'carta', titulo: texto(c.titulo, 200), fecha: fechaOk(c.fecha),
-    medio: texto(c.medio, 60) || '', plazo: texto(c.plazo, 120) || '', nueva: c.nueva === true,
-    texto: typeof c.texto === 'string' && c.texto.trim().length > 20 ? c.texto.trim().slice(0, 4000) : null }));
-  return { estado: 'ok', lista };
+  if (j.vigentes !== undefined && !Array.isArray(j.vigentes)) return { estado: 'error' };
+  if (j.historial !== undefined && !Array.isArray(j.historial)) return { estado: 'error' };
+  const lista = j.cartas.filter((c) => c && /^[0-9]{1,18}$/.test(String(c.id)) && texto(c.titulo, 200)).slice(0, 40).map(cartaLegada);
+  const valido = (i) => i && typeof i === 'object' && TIPOS_TRAM.has(i.tipo) && CLAVE_TRAM.test(String(i.clave)) && texto(i.titulo, 200);
+  const vigentes = Array.isArray(j.vigentes)
+    ? j.vigentes.filter(valido).slice(0, 40).map(itemTramite)
+    : lista.map((c) => ({ tipo: c.categoria, clave: c.id, titulo: c.titulo, tramite: null, numero: null, estado: 'abierta', fecha: c.fecha, fechaIngreso: null, plazoSii: null,
+        plazoSiiFecha: null, fechaLimite: null, resultado: null, medio: c.medio, plazo: c.plazo, nueva: c.nueva, pasos: [{ paso: null, fecha: c.fecha, titulo: c.titulo, texto: c.texto }] }));
+  const historial = (Array.isArray(j.historial) ? j.historial : []).filter(valido).slice(0, 30).map((h) => ({ tipo: h.tipo, clave: String(h.clave), titulo: texto(h.titulo, 200),
+    tramite: texto(h.tramite, 120), numero: /^[0-9]{6,18}$/.test(String(h.numero)) ? String(h.numero) : null, estado: EST_TRAM.has(h.estado) ? h.estado : 'abierta',
+    fecha: fechaOk(h.fecha), cierre: CIERRES.has(h.cierre) ? h.cierre : 'antigua', resultado: texto(h.resultado, 600) }));
+  return { estado: 'ok', lista, vigentes, historial };
 }
 
 export function normalizarPagos(j) {
