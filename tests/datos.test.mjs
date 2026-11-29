@@ -218,3 +218,8 @@ test('api real: trabajos valida ref y código antes de llamar', async () => {
   const sinRpc = crearApiReal({ SUPABASE_URL: 'https://abcdefgh.supabase.co', SUPABASE_ANON_KEY: 'sb_publishable_x', ESQUEMA: 'mc', RPC: { TRABAJOS: null } });
   assert.equal(await sinRpc.trabajos('0b9d1c52-5d0e-4a8e-9b51-1f7a3c2e9a01'), null);
 });
+test('TE-SIMPLE: un trabajo sin pago (pago null) se muestra con sus etapas y pago = null', () => {
+  const s = normalizarTrabajos(trab({ ...T, codigo: 'TE-2026-045', pago: null, responsable: null, documentos: [] }));
+  const t = s.datos.activos[0];
+  assert.equal(t.pago, null); assert.equal(t.responsable, null); assert.deepEqual(t.pasos.map((p) => p.e), ['ok', 'act', '']);
+});

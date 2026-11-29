@@ -193,7 +193,16 @@ const DATOS = {
       anteriores: [{ fecha: '2026-10-21', detalle: 'servicios sep', monto: 65000, estado: 'aplicada' }],
       comprobantes: {},
     },
-    trabajos: { activos: [], terminados: 0 },
+    // TE-SIMPLE: trabajo abierto en modo simple → solo etapas visibles, sin responsable ni pago (el cobro es interno; lo facturado va a Mi cuenta).
+    trabajos: {
+      activos: [{
+        codigo: 'TE-2026-045', servicio: 'Regularización F29', etapa: 'en_curso', avance: 40, responsable: null, iniciado_el: '2026-11-20', terminado_el: null, cerrado: false,
+        pasos: [{ t: 'Revisión de tus declaraciones de IVA pendientes', e: 'ok', fecha: '2026-11-22' }, { t: 'Cálculo de multas e intereses', e: 'ok', fecha: '2026-11-24' },
+          { t: 'Declaración de los F29 en el SII', e: 'act', fecha: null }, { t: 'Pago o convenio en la Tesorería', e: '', fecha: null }, { t: 'Entrega de certificados y comprobantes', e: '', fecha: null }],
+        proximo: 'Declaración de los F29 en el SII', pago: null, documentos: [], documentos_retenidos: false,
+      }],
+      terminados: 0,
+    },
     novedades: [
       { tipo: 'reporte', t: 'Tu reporte de octubre está listo', xs: 'Incluye pendientes de meses anteriores.', ir: 'reporte' },
     ],
@@ -497,13 +506,14 @@ export const demo = {
       },
     };
   },
-  /** Igual que mc.trabajos (MC-5): mismas omisiones D2 (sin Mi cuenta → pago {sin_permiso:true}; sin facturas → factura {sin_permiso:true}). */
+  /** Igual que mc.trabajos (TE-SIMPLE, mismo contrato que MC-5): mismas omisiones D2 (sin Mi cuenta → pago {sin_permiso:true}; sin facturas → factura {sin_permiso:true}). */
   trabajos(ref, opciones = {}) {
     const e = EMPRESAS.find((x) => x.ref === ref);
     if (!e) return null;
     const verCuenta = rolDe(e, opciones) === 'titular'; const verFact = verCuenta;
     const d = clon(DATOS[ref].trabajos || { activos: [], terminados: 0 });
     for (const t of d.activos) {
+      if (!t.pago) continue;   // TE-SIMPLE: sin pago (cobro interno) → no se muestra
       if (!verCuenta) t.pago = { sin_permiso: true };
       else if (!verFact) t.pago.factura = { sin_permiso: true };
     }
