@@ -14,7 +14,9 @@ export const CONFIG = Object.freeze({
     SESION: 'mi_sesion',
     RESUMEN: 'empresa_resumen',
     TERMINOS: 'aceptar_terminos',
-    TRABAJOS: null,            // MC-5 aún NO instalado en Supabase → «aún no publicado». Al instalar MC-5: 'trabajos'
+    // TE-SIMPLE (29-11): mc.trabajos = migración 202611291110_te_simple_mc_trabajos.sql (reemplaza a MC-5). Publicar el portal SOLO DESPUÉS de instalarla;
+    // si hubiera que publicar antes, dejar null: la sección vuelve a «aún no publicado».
+    TRABAJOS: 'trabajos',
     SOLICITUD_PAGO: null,      // MC-3: p. ej. 'solicitud_pago_crear' cuando exista con su GO
     // MC-IMP-1 «Tu IVA del mes» (mc.mis_impuestos). Publicar el portal DESPUÉS de instalar la migración 202611191200.
     // Si hubiera que publicar antes, dejarlo en null: la pantalla vuelve al Pre-IVA de siempre («aún no publicado»).
