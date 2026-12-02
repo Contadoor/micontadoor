@@ -26,10 +26,10 @@ export function cabecera(ctx, extra = '') {
 export function tabs(ctx, actual) {
   const p = ctx.perm;
   const items = [
-    ['inicio', 'Inicio', I.inicio, ['inicio', 'novedades']],
+    ['inicio', 'Inicio', I.inicio, ['inicio', 'novedades', 'situacion']],
     ['reporte', 'Reporte', I.grafico, ['reporte', 'historial']],
     p.verMiCuenta ? ['cuenta', 'Mi cuenta', I.tarjeta, ['cuenta', 'pago']] : null,
-    (p.preIva !== 'sin_permiso' || p.preRenta !== 'sin_permiso') ? ['preiva', 'Proyecciones', I.proyecciones, ['preiva', 'impuestos-historial', 'prerenta']] : null,
+    p.pro && (p.preIva !== 'sin_permiso' || p.preRenta !== 'sin_permiso') ? ['preiva', 'Proyecciones', I.proyecciones, ['preiva', 'impuestos-historial', 'prerenta']] : null,
     ['mas', 'Más', I.mas, ['mas', 'trabajos', 'acceso', 'ayuda', 'incorporacion', 'convenios', 'cartas', 'reuniones', 'reunion-nueva']],
   ].filter(Boolean);
   // Solo en computador (barra lateral): accesos directos que en el celular viven dentro de «Más».
@@ -38,7 +38,7 @@ export function tabs(ctx, actual) {
     inc ? ['incorporacion', 'Tu incorporación', I.ruta, ['incorporacion']] : null,
     // Historial anual de impuestos: lo construye otro paquete (feat/reporte-historial-sii). Aquí solo el lugar en el menú,
     // oculto mientras CONFIG.RPC.HISTORIAL_IMPUESTOS sea null.
-    ctx.api?.capacidades?.historialImpuestos ? ['impuestos-historial', 'Mis impuestos · historial', I.calendario, ['impuestos-historial']] : null,
+    p.pro && ctx.api?.capacidades?.historialImpuestos ? ['impuestos-historial', 'Mis impuestos · historial', I.calendario, ['impuestos-historial']] : null,
     ['trabajos', 'Trabajos especiales', I.llave, ['trabajos']], ['acceso', 'Mi acceso', I.persona, ['acceso']], ['ayuda', 'Ayuda', I.ayuda, ['ayuda']],
   ].filter(Boolean);
   const boton = ([r, t, ic, g], extra = r === 'mas' && actual !== 'mas' ? 'sub-on' : '') => html`<button type="button" data-ir="${r}" class="${(g.includes(actual) ? 'on ' : '') + extra}" ${g.includes(actual) ? html`aria-current="page"` : ''}>${ic}${t}</button>`;

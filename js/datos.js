@@ -47,6 +47,11 @@ export function permisos(resumen) {
   };
 }
 
+/** Luciano 01-12: el plan Cumplimiento (nivel básico) NO ve Proyecciones (Pre-IVA / Pre-Renta), «Tu año» ni Reuniones.
+ *  Sin teasers ni candados: simplemente no aparecen. Si llega a una de estas rutas (aviso, enlace viejo), vuelve al Inicio. */
+export const RUTAS_PRO = new Set(['preiva', 'prerenta', 'impuestos-historial', 'reuniones', 'reunion-nueva']);
+export function rutaPermitida(r, perm) { return perm?.pro === true || !RUTAS_PRO.has(r); }
+
 /** Datos de una sección solo si está permitida y publicada; si no, null. */
 export function datosDe(resumen, seccion) {
   const sec = resumen?.secciones?.[seccion];

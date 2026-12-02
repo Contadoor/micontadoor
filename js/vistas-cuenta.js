@@ -127,12 +127,12 @@ export function vMas(ctx) {
   return html`${sub('Más')}<div class="sec">
     <div class="card">
       <div class="li centro"><span class="ic i-m">${I.llave}</span><div class="t"><b>Trabajos especiales</b><span class="sm">${(datosDe(ctx.resumen, 'trabajos')?.activos || []).length} en curso</span></div><button type="button" class="btn lin auto" data-ir="trabajos">Abrir</button></div>
-      ${ctx.reuniones?.estado === 'ok' ? html`<div class="li centro"><span class="ic i-v">${I.agenda}</span><div class="t"><b>Tus reuniones</b><span class="sm">Agendar, próximas y acuerdos</span></div><button type="button" class="btn lin auto" data-ir="reuniones">Abrir</button></div>` : ''}
+      ${pro && ctx.reuniones?.estado === 'ok' ? html`<div class="li centro"><span class="ic i-v">${I.agenda}</span><div class="t"><b>Tus reuniones</b><span class="sm">Agendar, próximas y acuerdos</span></div><button type="button" class="btn lin auto" data-ir="reuniones">Abrir</button></div>` : ''}
       <div class="li centro"><span class="ic i-m">${I.documento}</span><div class="t"><b>Tus trámites con el SII</b><span class="sm">Peticiones, cartas y notificaciones</span></div><button type="button" class="btn lin auto" data-ir="cartas">Abrir</button></div>
       ${ctx.convenios?.estado === 'ok' && ctx.convenios.lista.length ? html`<div class="li centro"><span class="ic i-n">${I.documento}</span><div class="t"><b>Tus convenios</b><span class="sm">${ctx.convenios.activos.length} activo${ctx.convenios.activos.length === 1 ? '' : 's'} con la Tesorería o el SII</span></div><button type="button" class="btn lin auto" data-ir="convenios">Abrir</button></div>` : ''}
       <div class="li centro"><span class="ic i-a">${I.persona}</span><div class="t"><b>Mi acceso</b><span class="sm">Empresas, contraseña, cerrar sesión</span></div><button type="button" class="btn lin auto" data-ir="acceso">Abrir</button></div>
       ${ctx.incorporacion?.estado === 'ok' && ctx.incorporacion.disponible ? html`<div class="li centro"><span class="ic i-i">${I.ruta}</span><div class="t"><b>Tu incorporación</b><span class="sm">Tus pasos y ${DIAGNOSTICO_NOMBRE}</span></div><button type="button" class="btn lin auto" data-ir="incorporacion">Abrir</button></div>` : ''}
-      ${ctx.api?.capacidades?.historialImpuestos ? html`<div class="li centro"><span class="ic i-m">${I.calendario}</span><div class="t"><b>Mis impuestos · historial</b><span class="sm">Tu año mes a mes</span></div><button type="button" class="btn lin auto" data-ir="impuestos-historial">Abrir</button></div>` : ''}
+      ${pro && ctx.api?.capacidades?.historialImpuestos ? html`<div class="li centro"><span class="ic i-m">${I.calendario}</span><div class="t"><b>Mis impuestos · historial</b><span class="sm">Tu año mes a mes</span></div><button type="button" class="btn lin auto" data-ir="impuestos-historial">Abrir</button></div>` : ''}
       <div class="li centro"><span class="ic i-v">${I.ayuda}</span><div class="t"><b>Ayuda</b><span class="sm">Correo y tus solicitudes</span></div><button type="button" class="btn lin auto" data-ir="ayuda">Abrir</button></div>
     </div>
     ${tarjetaAvisos(ctx)}
@@ -140,8 +140,9 @@ export function vMas(ctx) {
       <div class="fila"><div class="t"><b>✓ Reporte mensual e historial</b></div></div>
       ${ctx.perm.verMiCuenta ? html`<div class="fila"><div class="t"><b>✓ Mi cuenta: por pagar y pagado</b></div></div>` : ''}
       <div class="fila"><div class="t"><b>✓ Trabajos especiales</b></div></div>
-      ${pro ? html`<div class="fila"><div class="t"><b>✓ Pre-IVA y Pre-Renta</b></div></div>`
-        : html`<div class="fila"><div class="t"><b class="bloq-t">${I.candado} Pre-IVA y Pre-Renta</b><span class="xs">Incluido en Contadoor PRO</span></div><a class="btn auto" href="${ctx.waMejora}" target="_blank" rel="noopener noreferrer">Mejorar</a></div>`}
+      ${pro ? html`<div class="fila"><div class="t"><b>✓ Pre-IVA, Pre-Renta, tu año y reuniones</b></div></div>`
+        : html`<div class="fila"><div class="t"><b>✓ Tu situación tributaria y trámites con el SII</b></div></div>
+          <div class="fila"><div class="t"><span class="xs">¿Quieres proyecciones de IVA y renta, tu año mes a mes y reuniones con tu asesor? Vienen en Contadoor PRO.</span></div><a class="btn lin auto" href="${ctx.waMejora}" target="_blank" rel="noopener noreferrer">Conocer</a></div>`}
     </div>
     <div class="card"><div class="hd"><h3>Apariencia</h3></div><div class="sm">Elige cómo prefieres ver MiContadoor.</div>
       <div class="seg mb0 mt8" role="radiogroup" aria-label="Apariencia">${[['claro', 'Claro'], ['oscuro', 'Oscuro'], ['auto', 'Automático']].map(([v, t]) =>

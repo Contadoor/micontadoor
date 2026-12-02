@@ -2,13 +2,13 @@
 import { CONFIG } from './config.js';
 import { crearApiReal, crearApiDemo } from './api.js';
 import { demo } from './demo.js';
-import { permisos, mensajeError, validarContrasena, conTrabajos, conReporte, normalizarImpuestos, normalizarImpuestosAnio, normalizarPagos, normalizarCartasSii, normalizarTerminos, normalizarMisTerminos, normalizarSolicitudes, normalizarIncorporacion, normalizarConvenios, normalizarReuniones, normalizarHorarios, validarSoporte, normalizarAvisos } from './datos.js';
+import { permisos, rutaPermitida, mensajeError, validarContrasena, conTrabajos, conReporte, normalizarImpuestos, normalizarImpuestosAnio, normalizarPagos, normalizarCartasSii, normalizarTerminos, normalizarMisTerminos, normalizarSolicitudes, normalizarIncorporacion, normalizarConvenios, normalizarReuniones, normalizarHorarios, validarSoporte, normalizarAvisos } from './datos.js';
 import { html, urlSegura, CORREO, sha256Hex, UUID } from './util.js';
 import { vIngreso, vRecuperar, vActivar, vTerminos, vFuera } from './vistas-acceso.js';
 import { tabs } from './vistas-comunes.js';
 import { vInicio, vReporte, vHistorial } from './vistas-reporte.js';
 import { vCuenta, vPago, vPreIva, vPreRenta, vTrabajos, vMas, vAcceso, hojaEmpresas, hojaSolicitud } from './vistas-cuenta.js';
-import { vImpuestos } from './vistas-impuestos.js';
+import { vImpuestos, vSituacion } from './vistas-impuestos.js';
 import { vAnio } from './vistas-anio.js';
 import { vConvenios } from './vistas-convenios.js';
 import { vCartas } from './vistas-cartas.js';
@@ -65,7 +65,7 @@ const WA_EQUIPO = wa(CONFIG.WHATSAPP_EQUIPO, 'Hola Contadoor 👋 Te escribo des
 const WA_AYUDA = wa(CONFIG.WHATSAPP_EQUIPO, 'Hola Contadoor 👋 Necesito ayuda con MiContadoor.');   // sin datos personales ni montos
 
 // «Tu año con el SII» (mc.mis_impuestos_anio): mismo permiso de sección que «Tu IVA del mes».
-function anualDisponible() { return !!(st.api?.capacidades?.historialImpuestos && st.api.impuestosAnio && st.perm && st.perm.preIva !== 'sin_permiso'); }
+function anualDisponible() { return !!(st.api?.capacidades?.historialImpuestos && st.api.impuestosAnio && st.perm && st.perm.pro && st.perm.preIva !== 'sin_permiso'); }
 function cargarAnual(anio) {
   const ref = st.empresa.ref; const marca = {};
   st.anual = { ref, anio, n: { estado: 'cargando' }, marca };
@@ -110,6 +110,7 @@ function vista(r, a) {
       return vAnio(c, st.anual.n);
     }
     case 'prerenta': return vPreRenta(c);
+    case 'situacion': return vSituacion(c, st.impuestos);
     case 'trabajos': return vTrabajos(c);
     case 'cartas': return st.api.capacidades.cartas ? vCartas(c, st.cache['cartas:' + st.empresa.ref]) : vCartas(c, null);
     case 'convenios': return vConvenios(c, st.convenios);
@@ -126,7 +127,7 @@ function vista(r, a) {
 
 function pintar() {
   if (window.top !== window.self) { $app.innerHTML = String(vFuera()); return; }      // anti-clickjacking (Pages no permite frame-ancestors)
-  const { r, a } = ruta();
+  let { r, a } = ruta();
   const franja = esDemo ? html`<div class="demo" role="note"><b>DEMO · DATOS FICTICIOS</b> · no conectada a Gestoor</div>` : '';
   document.body.classList.toggle('demo-on', esDemo);
   let cuerpo; let conTabs = false;
@@ -144,6 +145,7 @@ function pintar() {
     cuerpo = html`<div class="cargando" role="status" aria-label="Cargando"><div class="spin"></div></div>`;
     colorBarra('inicio');
   } else {
+    if (!rutaPermitida(r, st.perm)) { r = 'inicio'; a = ''; history.replaceState(null, '', '#/inicio'); }   // Cumplimiento: sin Proyecciones, «Tu año» ni Reuniones
     cuerpo = vista(r, a); conTabs = true; colorBarra(r);
   }
   const hoja = st.hoja ? st.hoja() : '';
@@ -291,7 +293,7 @@ async function cargarResumen() {
   }
   st.pagos = pag;
   // ASESORÍAS AL DÍA: fuera del piloto el servidor responde MC_NO_PUBLICADO → la sección no aparece (null).
-  st.reuniones = await cargarReuniones();
+  st.reuniones = pm.pro ? await cargarReuniones() : null;   // Cumplimiento: sin Reuniones (Luciano 01-12)
   st.aseNueva = {}; st.aseCancelar = null;
   delete st.cache.solicitudes; st.ayuda = {};
   st.resumen = r;
