@@ -178,7 +178,7 @@ export function vImpuestos(ctx, n) {
 /** Tarjeta del Inicio con el total del mes (solo con datos del SII). */
 /** Luciano 27-11: «Tu situación tributaria» SIEMPRE visible en el Inicio (no solo cuando hay un problema).
  *  Resume lo que ya trae mc.mis_impuestos: cumplimiento ante el SII, F29, F22 y cartas. Fail-closed: sin datos, no se muestra. */
-export function tarjetaSituacion(n) {
+export function tarjetaSituacion(n, pro = true) {
   if (!n || n.estado !== 'ok' || !n.obs) return '';
   const cu = n.obs.cumplimiento || { disponible: false }; const ca = n.obs.cartas || { disponible: false, items: [] };
   const it = n.obs.items || [];
@@ -202,7 +202,14 @@ export function tarjetaSituacion(n) {
   return html`<div class="card situ"><div class="hd"><h3>Tu situación tributaria</h3><span class="chip ${alerta ? 'c-pend' : 'c-ok'}">${alerta ? 'Requiere atención' : 'Al día ✓'}</span></div>
     ${filas}
     <div class="xs mt8">${cu.actualizado ? 'Consultado en el SII el ' + fecha(cu.actualizado, { anio: true }) + '. ' : ''}${alerta ? 'Tu analista ya lo está revisando.' : 'No necesitas hacer nada.'}</div>
-    <button type="button" class="btn lin" data-ir="preiva">Ver el detalle</button></div>`;
+    <button type="button" class="btn lin" data-ir="${pro ? 'preiva' : 'situacion'}">Ver el detalle</button></div>`;
+}
+
+/** Plan Cumplimiento (Luciano 01-12): el detalle de su situación ante el SII, SIN el IVA estimado ni proyecciones. */
+export function vSituacion(ctx, n) {
+  const cuerpo = n && n.estado === 'ok' && n.obs ? observaciones(n)
+    : vacio(I.documento, 'Aún no tenemos tu situación ante el SII', 'Cuando tu equipo Contadoor conecte tu empresa al SII, aquí verás tus observaciones, cartas y cumplimiento.');
+  return html`${sub('Tu situación tributaria', { volver: 'inicio' })}<div class="sec">${cuerpo}</div>`;
 }
 
 /** MC-PPM-1 (Luciano 28-11): ventas solo exentas (sin IVA de ventas) → lo que se paga en el F29 es el PPM. */

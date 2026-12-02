@@ -403,7 +403,7 @@ export const demo = {
   cartas(ref) {
     if (!EMPRESAS.some((e) => e.ref === ref)) return null;
     if (ref !== REF.rio) return { ok: true, ref, cartas: [], vigentes: [], historial: [] };
-    const d = (n) => { const x = new Date(); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
+    const d = (n) => { const x = new Date(); x.setDate(x.getDate() + n); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };   // fecha LOCAL (toISOString daba el día UTC: de noche, un día más)
     const dma = (iso) => iso.slice(8, 10) + '-' + iso.slice(5, 7) + '-' + iso.slice(0, 4);
     const ant = 'Sr(a). contribuyente:\n\nLe informamos que su solicitud N° 25100001, para el trámite de Modificaciones, necesita que incorpore más antecedentes antes del ' + dma(d(4)) + ':\n\n- Adjuntar certificado de dominio vigente.\n\nPara agregar antecedentes utilice la misma aplicación que usó para iniciar el trámite en el sitio web del SII.\n\nSaluda atentamente,\nServicio de Impuestos Internos';
     const rec = (n, f, t) => 'Sr(a). contribuyente:\n\nHemos recibido su solicitud Folio ' + n + ' de fecha ' + dma(f) + ' para el trámite de ' + t + '.\n\nRevisaremos los antecedentes y le informaremos el resultado.\n\nServicio de Impuestos Internos';

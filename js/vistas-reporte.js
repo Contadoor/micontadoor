@@ -45,7 +45,9 @@ export function vInicio(ctx) {
   const piv = datosDe(ctx.resumen, 'pre_iva'); const pre = datosDe(ctx.resumen, 'pre_renta');
   let proy = '';
   const ivaOk = ctx.impuestos?.estado === 'ok';
-  if (ivaOk) {   // Luciano 19-11: todos los planes ven su IVA del mes; en Cumplimiento, Pre-Renta sigue con candado
+  if (!ctx.perm.pro) {
+    proy = '';   // Luciano 01-12: Cumplimiento no ve proyecciones (ni teasers): solo su situación tributaria
+  } else if (ivaOk) {   // Luciano 19-11: todos los planes ven su IVA del mes; en Cumplimiento, Pre-Renta sigue con candado
     proy = html`<div class="kpis mb">${kpiImpuestos(ctx.impuestos)}${pre ? html`<button type="button" class="card kpi-btn" data-ir="prerenta"><div class="hd"><b>Pre-Renta</b><span class="chip c-proy">Proyección</span></div><div class="mid s21">${clp(pre.impuesto, { aprox: true })}</div><div class="xs">Renta AT ${pre.anio_tributario}</div></button>` : ''}</div>
       ${ctx.perm.preRenta === 'bloqueada' ? teaser('Pre-Renta', [['Renta proyectada', '$•.•••.•••'], ['PPM pagados', '$•••.•••']], ['Proyección de tu renta anual para llegar a abril preparado'], ctx.waMejora) : ''}`;
   } else if (ctx.perm.preIva === 'bloqueada' || ctx.perm.preRenta === 'bloqueada') {
@@ -65,7 +67,7 @@ export function vInicio(ctx) {
   return html`${cabecera(ctx, extra)}<div class="sec">
     ${ctx.avisos ? bloqueNovedades(ctx) : nov.length ? html`<h2>Novedades</h2><div class="card">${nov.map((n) => { const [c, ic] = ICO_NOV[n.tipo] || ICO_NOV.reporte;
       return html`<button type="button" class="li kpi-btn" data-ir="${n.ir}"><span class="ic ${c}">${ic}</span><div class="t"><b>${n.t}</b><span class="sm">${n.xs}</span></div><span class="punto" aria-hidden="true"></span></button>`; })}</div>` : ''}
-    ${tarjetaIncorporacion(ctx.incorporacion)}${proy}${tarjetaSituacion(ctx.impuestos)}${tarjetaReuniones(ctx.reuniones)}${tarjetaPagos(ctx.pagos)}${tarjetaConvenios(ctx.convenios)}${cuenta}${waCard(ctx.waEquipo)}</div>`;
+    ${tarjetaIncorporacion(ctx.incorporacion)}${proy}${tarjetaSituacion(ctx.impuestos, ctx.perm.pro)}${ctx.perm.pro ? tarjetaReuniones(ctx.reuniones) : ''}${tarjetaPagos(ctx.pagos)}${tarjetaConvenios(ctx.convenios)}${cuenta}${waCard(ctx.waEquipo)}</div>`;
 }
 
 function filaPendiente(o) {
