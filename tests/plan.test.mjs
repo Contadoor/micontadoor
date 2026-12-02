@@ -59,3 +59,13 @@ test('detalle de situación para Cumplimiento: observaciones sin IVA estimado; s
   const e = String(vSituacion(c, normalizarImpuestos(j)));
   assert.ok(!e.includes('<script>') && !/onerror=/.test(e));
 });
+
+test('aviso preiva_revisa: se acepta, lleva a «preiva» y solo PRO lo ve listado', async () => {
+  const { normalizarAvisos } = await import('../js/datos.js');
+  const n = normalizarAvisos({ ok: true, avisos: [{ id: 5, evento: 'preiva_revisa', titulo: 'Revisa cómo va tu IVA de diciembre 📈', texto: 'x', ruta: 'preiva' }] }, { verMiCuenta: false });
+  assert.equal(n.avisos.length, 1); assert.equal(n.avisos[0].ruta, 'preiva');
+  const { tarjetaAvisos } = await import('../js/vistas-avisos.js');
+  const base = { pushEstado: 'disponible', avisos: { correo: { disponible: false } } };
+  assert.ok(String(tarjetaAvisos({ ...base, perm: { pro: true } })).includes('Revisa cómo va tu IVA'));
+  assert.ok(!String(tarjetaAvisos({ ...base, perm: { pro: false } })).includes('Revisa cómo va tu IVA'));
+});

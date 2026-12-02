@@ -3,7 +3,7 @@ import { html, fecha, hora } from './util.js';
 import { I } from './iconos.js';
 import { sub, vacio } from './vistas-comunes.js';
 
-const ICO = { reporte_listo: ['i-a', I.grafico], factura_lista: ['i-v', I.documento], carta_sii: ['i-n', I.documento], fondos_recibidos: ['i-m', I.check], impuesto_pagado: ['i-v', I.check], cotizaciones_pagadas: ['i-v', I.check], pago_realizado: ['i-v', I.check], faltan_compras: ['i-n', I.documento], iva_vence: ['i-i', I.reloj], pago_confirmado: ['i-v', I.check], tramite_avanzo: ['i-m', I.llave], cobranza: ['i-n', I.tarjeta] };
+const ICO = { reporte_listo: ['i-a', I.grafico], factura_lista: ['i-v', I.documento], carta_sii: ['i-n', I.documento], fondos_recibidos: ['i-m', I.check], impuesto_pagado: ['i-v', I.check], cotizaciones_pagadas: ['i-v', I.check], pago_realizado: ['i-v', I.check], faltan_compras: ['i-n', I.documento], iva_vence: ['i-i', I.reloj], preiva_revisa: ['i-a', I.grafico], pago_confirmado: ['i-v', I.check], tramite_avanzo: ['i-m', I.llave], cobranza: ['i-n', I.tarjeta] };
 
 function cuando(iso) {
   if (!iso) return '';
@@ -38,8 +38,8 @@ export function vNovedades(ctx) {
     <p class="xs c mt8">Mostramos los avisos de los últimos 4 meses de ${ctx.empresa.razon_social}.</p></div>`;
 }
 
-const LISTA = (verCuenta) => [
-  ['📊', 'Tu reporte del mes está listo'], ['⚠️', 'Faltan facturas de compra'], ['⏰', 'Se acerca el vencimiento del IVA'],
+const LISTA = (verCuenta, pro = false) => [
+  ['📊', 'Tu reporte del mes está listo'], pro ? ['📈', 'Revisa cómo va tu IVA del mes (desde el día 15)'] : null, ['⚠️', 'Faltan facturas de compra'], ['⏰', 'Se acerca el vencimiento del IVA'],
   verCuenta ? ['✅', 'Confirmamos tu pago'] : null, ['✍️', 'Tu trámite avanzó'],
 ].filter(Boolean);
 
@@ -48,7 +48,7 @@ export function tarjetaAvisos(ctx) {
   const e = ctx.pushEstado || 'apagado';
   const co = ctx.avisos?.correo;
   if (e === 'apagado' && !co?.disponible) return '';            // sin MC-6 instalado no se promete nada al cliente
-  const que = html`<ul class="ventajas mt8">${LISTA(ctx.perm.verMiCuenta).map(([em, t]) => html`<li>${em} ${t}</li>`)}</ul>`;
+  const que = html`<ul class="ventajas mt8">${LISTA(ctx.perm.verMiCuenta, ctx.perm.pro === true).map(([em, t]) => html`<li>${em} ${t}</li>`)}</ul>`;
   let push = '';
   switch (e) {
     case 'apagado': break;
