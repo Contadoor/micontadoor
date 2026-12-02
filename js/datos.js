@@ -593,7 +593,7 @@ export function textoAvisoReporte(a) {
 // Fail-closed: si no llegan exactamente los 12 meses en orden, es un error (nunca se rellena ni se inventa un mes).
 export const ESTADOS_PAGO = Object.freeze({
   pagado: ['c-ok', 'Pagado'], postergado: ['c-pend', 'Postergado'], pendiente: ['c-venc', 'Pendiente de pago'], girado: ['c-venc', 'Girado'],
-  nada_que_pagar: ['c-gris', 'Sin monto a pagar'], sin_informacion: ['c-gris', 'Sin información'],
+  nada_que_pagar: ['c-gris', 'Sin monto a pagar'], sin_informacion: ['c-gris', 'Pago por confirmar'],
 });
 const ESTADOS_F29_ANIO = new Set([...ESTADOS_F29, 'futuro']);
 const RESULTADOS = new Set(['iva_a_pagar', 'remanente', 'cero']);
