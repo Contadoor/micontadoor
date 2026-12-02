@@ -108,11 +108,11 @@ export function vAnio(ctx, n) {
         <div class="sm">Total declarado en el SII · PPM del año <b class="claro">${clp(t.ppm)}</b></div>
         ${n.datos_al ? html`<div class="act"><i></i>Datos del SII al ${fecha(n.datos_al, { anio: true })}, ${hora(n.datos_al)}</div>` : ''}</div>
       ${tarjetasNegocio(n)}
-      <div class="card an-lista"><div class="hd"><h3 class="t15">Mes a mes</h3><span class="xs">Toca un mes para ver el detalle</span></div>${n.meses.map(mes)}</div>
+      <div class="card an-lista"><div class="hd"><h3 class="t15">Tus declaraciones mensuales</h3><span class="xs">Toca un mes para ver el detalle</span></div>${n.meses.map(mes)}</div>
       <div class="card an-ley"><h3 class="t15">Qué significa cada estado</h3>
         <div class="estados"><span><span class="chip c-ok">Pagado</span> tenemos el pago registrado</span><span><span class="chip c-pend">Postergado</span> el IVA se pagará después, con autorización del SII</span>
         <span><span class="chip c-venc">Pendiente de pago</span> aún falta pagar o transferir</span><span><span class="chip c-venc">Girado</span> la deuda está en un convenio con la Tesorería</span>
-        <span><span class="chip c-gris">Sin información</span> aún no tenemos el comprobante; si ya pagaste, envíanoslo</span></div></div>
+        <span><span class="chip c-gris">Pago por confirmar</span> el F29 está declarado pero aún no vemos el pago; si ya pagaste, envíanos el comprobante</span></div></div>
       <p class="xs c">Montos tal como se declararon en el SII. Ante cualquier duda, escríbele a tu analista.</p>`;
   }
   return html`${sub('Tu año con el SII', { volver: 'preiva' })}<div class="sec">${seg('impuestos-historial', true)}${selAnio}${cuerpo}</div>`;

@@ -41,7 +41,7 @@ test('pantalla: 12 meses, chips con los colores pedidos, futuros vacíos y total
   const h = String(vAnio(ctx(), normalizarImpuestosAnio(base())));
   for (const m of ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']) assert.ok(h.includes(`<b>${m}</b>`), m);
   assert.match(h, /chip c-ok">Pagado/); assert.match(h, /chip c-pend">Postergado/); assert.match(h, /chip c-venc">Pendiente de pago/); assert.match(h, /chip c-venc">Girado/);
-  assert.match(h, /chip c-gris">Sin información/); assert.match(h, /chip c-gris">Sin monto a pagar/);
+  assert.match(h, /chip c-gris">Pago por confirmar/); assert.match(h, /chip c-gris">Sin monto a pagar/);
   assert.match(h, /Aún no llega/); assert.match(h, /Mes en curso/);
   assert.match(h, /A tu favor \$85\.000/, 'remanente'); assert.match(h, /1,25 %/, '% PPM con coma');
   assert.match(h, /No declarado/); assert.match(h, /Reajustes, intereses y multas/);
