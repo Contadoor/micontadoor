@@ -472,8 +472,8 @@ export function normalizarIncorporacion(j) {
 }
 
 // ── MC-6 · Novedades (mc.avisos(p_ref, p_limite) → { ok, no_leidos, avisos:[{id, evento, titulo, texto, ruta, creado_at, leido}] }) ──
-export const EVENTOS_AVISO = { reporte_listo: 'reporte', factura_lista: 'reporte', carta_sii: 'reporte', fondos_recibidos: 'reporte', impuesto_pagado: 'reporte', cotizaciones_pagadas: 'reporte', pago_realizado: 'reporte', faltan_compras: 'reporte', iva_vence: 'reporte', pago_confirmado: 'pagos', tramite_avanzo: 'trabajos', cobranza: 'pagos' };   // R3: cobranza = pagos (solo con Mi cuenta)
-const RUTAS_AVISO = new Set(['inicio', 'reporte', 'cuenta', 'cuenta/pagado', 'trabajos', 'mas', 'cartas']);
+export const EVENTOS_AVISO = { reporte_listo: 'reporte', factura_lista: 'reporte', carta_sii: 'reporte', fondos_recibidos: 'reporte', impuesto_pagado: 'reporte', cotizaciones_pagadas: 'reporte', pago_realizado: 'reporte', faltan_compras: 'reporte', iva_vence: 'reporte', preiva_revisa: 'reporte', pago_confirmado: 'pagos', tramite_avanzo: 'trabajos', cobranza: 'pagos' };   // R3: cobranza = pagos (solo con Mi cuenta)
+const RUTAS_AVISO = new Set(['inicio', 'reporte', 'cuenta', 'cuenta/pagado', 'trabajos', 'mas', 'cartas', 'preiva']);   // 'preiva' solo PRO: en Cumplimiento rutaPermitida() la devuelve al Inicio
 /**
  * Fail-closed: solo eventos conocidos, rutas de la lista, ids enteros y textos acotados. Defensa en profundidad del permiso por vínculo:
  * aunque el servidor ya filtra, sin Mi cuenta los avisos de pagos NO se muestran.
