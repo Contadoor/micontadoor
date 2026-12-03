@@ -32,6 +32,14 @@ function linea(t, xs, v, clase = '') {
   return html`<div class="iv-paso ${clase}"><div class="t"><b>${t}</b>${xs ? html`<span class="xs">${xs}</span>` : ''}</div><div class="v">${v}</div></div>`;
 }
 
+// PREIVA-REM-1 (Luciano 02-12): el remanente viene del último F29 presentado (reajustado por UTM); sin F29 o sin saldo → $0.
+export function textoRemanente(r) {
+  if (!r.periodo || r.fuente === 'sin_f29_asume_cero') return 'Sin F29 anterior presentado: se considera $0';
+  const mes = mesDe(r.periodo);
+  if (r.fuente === 'f29_sin_remanente') return `El F29 de ${mes} no dejó saldo a favor`;
+  return `Saldo del F29 de ${mes} (${clp(r.cod77)}), actualizado por UTM${r.estimado ? ' · estimado' : ''}`;
+}
+
 function calculo(n) {
   if (validado(n)) {   // con el reporte cerrado, el detalle es el del reporte (no el cálculo con datos del SII)
     const o = n.oficial;
@@ -50,8 +58,7 @@ function calculo(n) {
   const filas = [linea('IVA de tus ventas', 'Débito fiscal', clp(e.debito))];
   filas.push(linea('IVA de tus compras', 'Crédito fiscal (facturas aceptadas)', e.credito === null ? 'No disponible' : '− ' + clp(e.credito), 'menos'));
   if (e.remanente) {
-    const mesRem = mesDe(e.remanente.periodo);
-    filas.push(linea('Remanente a tu favor', `Saldo del F29 de ${mesRem} (${clp(e.remanente.cod77)}), actualizado por UTM`, e.remanente.monto ? '− ' + clp(e.remanente.monto) : '$0', 'menos'));
+    filas.push(linea('Remanente a tu favor', textoRemanente(e.remanente), e.remanente.monto ? '− ' + clp(e.remanente.monto) : '$0', 'menos'));
   } else {
     filas.push(linea('Remanente a tu favor', 'Lo confirma tu analista con el F29 anterior', 'Por confirmar'));
   }
