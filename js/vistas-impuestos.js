@@ -32,10 +32,11 @@ function linea(t, xs, v, clase = '') {
   return html`<div class="iv-paso ${clase}"><div class="t"><b>${t}</b>${xs ? html`<span class="xs">${xs}</span>` : ''}</div><div class="v">${v}</div></div>`;
 }
 
-// PREIVA-REM-1 (Luciano 02-12): el remanente viene del último F29 presentado (reajustado por UTM); sin F29 o sin saldo → $0.
+// PREIVA-REM-1 (Luciano 02-12): el remanente viene del F29 del período anterior (reajustado por UTM); sin ese F29 o sin saldo → $0.
 export function textoRemanente(r) {
-  if (!r.periodo || r.fuente === 'sin_f29_asume_cero') return 'Sin F29 anterior presentado: se considera $0';
+  if (!r.periodo) return 'Sin F29 del mes anterior: se considera $0';
   const mes = mesDe(r.periodo);
+  if (r.fuente === 'sin_f29_asume_cero') return `El F29 de ${mes} aún no está declarado: se considera $0`;
   if (r.fuente === 'f29_sin_remanente') return `El F29 de ${mes} no dejó saldo a favor`;
   return `Saldo del F29 de ${mes} (${clp(r.cod77)}), actualizado por UTM${r.estimado ? ' · estimado' : ''}`;
 }

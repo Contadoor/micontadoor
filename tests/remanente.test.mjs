@@ -7,11 +7,11 @@ import { textoRemanente } from '../js/vistas-impuestos.js';
 
 const base = () => JSON.parse(JSON.stringify(demo.impuestos(demo.refs.rio)));
 
-test('remanente del último F29 (otro mes) queda marcado estimado', () => {
+test('remanente del F29 anterior con UTM provisoria queda marcado estimado', () => {
   const j = base();
-  j.estimacion.remanente = { monto: 150000, cod77: 148000, periodo: '202610', fuente: 'ultimo_f29', estimado: true };
+  j.estimacion.remanente = { monto: 150000, cod77: 148000, periodo: '202610', fuente: 'f29_anterior', estimado: true };
   const n = normalizarImpuestos(j);
-  assert.equal(n.est.remanente.fuente, 'ultimo_f29');
+  assert.equal(n.est.remanente.fuente, 'f29_anterior');
   assert.equal(n.est.remanente.estimado, true);
   assert.match(textoRemanente(n.est.remanente), /octubre.*actualizado por UTM · estimado/i);
 });
@@ -23,12 +23,12 @@ test('F29 sin saldo a favor → $0 con texto claro', () => {
   assert.match(textoRemanente(n.est.remanente), /no dejó saldo a favor/);
 });
 
-test('sin F29 presentado → se considera $0 (sin período)', () => {
+test('F29 del período anterior no declarado → se considera $0', () => {
   const j = base();
-  j.estimacion.remanente = { monto: 0, cod77: null, periodo: null, fuente: 'sin_f29_asume_cero', estimado: true };
+  j.estimacion.remanente = { monto: 0, cod77: null, periodo: '202611', fuente: 'sin_f29_asume_cero', estimado: true };
   const n = normalizarImpuestos(j);
   assert.equal(n.est.remanente.monto, 0);
-  assert.match(textoRemanente(n.est.remanente), /Sin F29 anterior presentado: se considera \$0/);
+  assert.match(textoRemanente(n.est.remanente), /F29 de noviembre aún no está declarado: se considera \$0/i);
 });
 
 test('fuente con HTML no se interpreta (texto acotado)', () => {
