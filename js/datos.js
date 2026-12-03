@@ -290,7 +290,8 @@ export function normalizarImpuestos(j) {
   const e = j.estimacion && typeof j.estimacion === 'object' ? j.estimacion : {};
   const cp = e.compras_pendientes && typeof e.compras_pendientes === 'object' ? e.compras_pendientes : null;
   const rem = e.remanente && typeof e.remanente === 'object' && pesos(e.remanente.monto) !== null
-    ? { monto: pesos(e.remanente.monto), cod77: pesos(e.remanente.cod77), periodo: periodoGuion(e.remanente.periodo) } : null;
+    ? { monto: pesos(e.remanente.monto), cod77: pesos(e.remanente.cod77), periodo: periodoGuion(e.remanente.periodo),
+        fuente: typeof e.remanente.fuente === 'string' ? e.remanente.fuente.slice(0, 30) : null, estimado: e.remanente.estimado === true } : null;
   const est = {
     debito: pesos(e.debito), credito: pesos(e.credito), ventas_neto: pesos(e.ventas_neto), ventas_exento: pesos(e.ventas_exento),
     ventas_documentos: Number.isInteger(e.ventas_documentos) ? e.ventas_documentos : null,
