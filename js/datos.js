@@ -726,3 +726,21 @@ export function normalizarHorarios(j) {
   if (!j || j.ok !== true || !Array.isArray(j.horarios)) return 'error';
   return j.horarios.filter((h) => h && fechaHora(h.inicio) && fechaHora(h.fin)).slice(0, 120).map((h) => ({ inicio: h.inicio, fin: h.fin, incluida: h.incluida === true }));
 }
+
+// ── Actualización sola (Luciano 03-12: «tener que cerrar y abrir para actualizar»). Funciones puras para probarlas. ──
+/** Huella de las novedades: cambia si llega un aviso nuevo o cambia lo no leído. */
+export function firmaAvisos(n) {
+  if (!n || !Array.isArray(n.avisos)) return '';
+  return n.avisos.map((a) => a.id + (a.leido ? 'l' : 'n')).join(',');
+}
+/** ¿Se puede recargar sin molestar? No con una hoja/formulario abierto, escribiendo, en segundo plano o sin empresa. */
+export function puedeRefrescar(c) {
+  if (!c || !c.empresa || c.oculto || c.cargando) return false;
+  if (c.hoja) return false;
+  if (c.escribiendo) return false;
+  return true;
+}
+/** Tras volver a la app: recarga completa si pasaron más de 30 s desde la última. */
+export const REFRESCO_VOLVER_MS = 30 * 1000;
+/** Mientras está abierta: revisa novedades cada 60 s. */
+export const REFRESCO_SONDEO_MS = 60 * 1000;

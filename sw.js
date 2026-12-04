@@ -2,7 +2,7 @@
 // · toda petición a otro origen (Supabase, fuentes, WhatsApp) pasa directo a la red, sin tocar la caché;
 // · dentro del propio sitio solo se guarda lo que está en la lista ESQUELETO, y se usa SOLO sin conexión (red primero).
 importScripts('/js/sw-avisos.js');                          // MC-6: validación pura del aviso (self.MC_AVISO)
-const VERSION = 'mc-v1.0.0-25';
+const VERSION = 'mc-v1.0.0-26';
 const ESQUELETO = [
   '/', '/index.html', '/css/app.css', '/manifest.webmanifest',
   '/js/app.js', '/js/api.js', '/js/config.js', '/js/datos.js', '/js/demo.js', '/js/iconos.js', '/js/push.js', '/js/sw-avisos.js', '/js/util.js',
@@ -41,9 +41,14 @@ self.addEventListener('push', (e) => {
   let datos = null;
   try { datos = e.data ? e.data.text() : null; } catch { datos = null; }
   const a = self.MC_AVISO.avisoSeguro(datos);
-  e.waitUntil(self.registration.showNotification(a.titulo, {
-    body: a.cuerpo, icon: '/img/icono-192.png', badge: '/img/icono-192.png', tag: a.tag, renotify: false, data: { url: a.url },
-  }));
+  e.waitUntil(Promise.all([
+    self.registration.showNotification(a.titulo, {
+      body: a.cuerpo, icon: '/img/icono-192.png', badge: '/img/icono-192.png', tag: a.tag, renotify: false, data: { url: a.url },
+    }),
+    // 03-12: si la app está abierta, se actualiza sola (sin datos en el mensaje; la app vuelve a pedirlos con su sesión).
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+      .then((ws) => ws.forEach((w) => w.postMessage({ tipo: 'mc-actualizar' }))).catch(() => {}),
+  ]));
 });
 // Al tocar el aviso: si la app está abierta se enfoca y navega (mensaje a la app, que vuelve a validar la ruta); si no, se abre.
 self.addEventListener('notificationclick', (e) => {
