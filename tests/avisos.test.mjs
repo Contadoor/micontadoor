@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { normalizarAvisos, permisos } from '../js/datos.js';
-import { estadoAvisos, plataforma, pushConfigurado, claveAplicacion } from '../js/push.js';
+import { estadoAvisos, plataforma, pushConfigurado, claveAplicacion, debePedirPermiso, apagadosPorCliente } from '../js/push.js';
 import { demo } from '../js/demo.js';
 import { crearApiDemo, crearApiReal } from '../js/api.js';
 import { CONFIG } from '../js/config.js';
@@ -246,4 +246,23 @@ test('puedeRefrescar no interrumpe hojas, escritura ni segundo plano', () => {
   assert.equal(puedeRefrescar({ ...base, oculto: true }), false);
   assert.equal(puedeRefrescar({ ...base, cargando: true }), false);
   assert.equal(puedeRefrescar({ ...base, empresa: null }), false);
+});
+
+test('avisos por defecto: se pide el permiso solo si nunca se pidió y el cliente no los apagó', () => {
+  const mem = new Map();
+  globalThis.localStorage = { getItem: (k) => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) };
+  const env = { configurado: true, contextoSeguro: true, instalada: true, plataforma: 'ios', tienePush: true, tieneNotificacion: true, permiso: 'default', suscrito: false };
+  const ahora = 1_000_000_000_000;
+  assert.equal(debePedirPermiso(env, ahora), true);
+  assert.equal(debePedirPermiso({ ...env, permiso: 'granted' }, ahora), false);      // ya concedido: se registra solo, no se pregunta
+  assert.equal(debePedirPermiso({ ...env, permiso: 'denied' }, ahora), false);       // bloqueado: nunca se insiste
+  assert.equal(debePedirPermiso({ ...env, instalada: false }, ahora), false);        // iPhone sin instalar: no se puede
+  mem.set('mc_avisos_pedido', String(ahora - 3600e3));
+  assert.equal(debePedirPermiso(env, ahora), false);                                  // pedido hace 1 h: no se repite
+  mem.set('mc_avisos_pedido', String(ahora - 25 * 3600e3));
+  assert.equal(debePedirPermiso(env, ahora), true);
+  mem.set('mc_avisos_apagados', '1');
+  assert.equal(apagadosPorCliente(), true);
+  assert.equal(debePedirPermiso(env, ahora), false);                                  // el cliente los apagó a propósito
+  delete globalThis.localStorage;
 });
