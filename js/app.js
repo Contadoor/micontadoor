@@ -14,7 +14,7 @@ import { vConvenios } from './vistas-convenios.js';
 import { vCartas } from './vistas-cartas.js';
 import { vReuniones, vReunionNueva } from './vistas-reuniones.js';
 import { vTerminosServidor, vAyuda, vIncorporacion, hojaTerminos } from './vistas-apertura.js';
-import { registrarServiceWorker, estadoActual, activarAvisos, desactivarAvisos } from './push.js';
+import { registrarServiceWorker, estadoActual, activarAvisos, desactivarAvisos, asegurarAvisos, debePedirPermiso, marcarPermisoPedido } from './push.js';
 import { vNovedades } from './vistas-avisos.js';
 import { vGuiaIos, mostrarGuiaIos, entornoGuia, esSafari, cerrarGuia } from './vistas-instalar.js';
 
@@ -310,6 +310,24 @@ async function cargarAvisos() {
     try { st.avisos = normalizarAvisos(await st.api.avisos(st.empresa.ref), st.perm); } catch (e) { if (ERR_CORTE.includes(e?.codigo)) throw e; }
   }
   st.pushEstado = st.api.modo === 'demo' ? demoPush(st.api.capacidades.pushDemo) : (st.api.capacidades?.push ? await estadoActual().catch(() => 'no_soportado') : 'apagado');
+  if (st.api.modo !== 'demo' && st.api.capacidades?.push) {
+    // Avisos activados por defecto: con permiso ya dado se registran solos; si nunca se pidió, se pide en el primer toque.
+    st.pushEstado = (await asegurarAvisos(st.api)) || st.pushEstado;
+    armarPermisoEnPrimerToque();
+  }
+}
+let permisoArmado = false;
+function armarPermisoEnPrimerToque() {
+  if (permisoArmado || !debePedirPermiso()) return;
+  permisoArmado = true;
+  document.addEventListener('click', (ev) => {
+    permisoArmado = false;
+    if (!st.sesion || ev.target?.closest?.('[data-act="activar-avisos"],[data-act="desactivar-avisos"]') || !debePedirPermiso()) return;
+    marcarPermisoPedido();
+    // Dentro del toque (Safari exige el gesto): activarAvisos pide el permiso sin ningún await antes.
+    activarAvisos(st.api).then((e) => { st.pushEstado = e; if (e === 'activo') { st.flash = 'Listo: los avisos quedaron activados en este celular.'; pintar(); } })
+      .catch(() => { /* sigue disponible el botón en Más → Avisos */ });
+  }, { once: true, capture: true });
 }
 function demoPush(v) { return { activo: 'activo', bloqueado: 'bloqueado', ios: 'ios_instalar', no_soportado: 'no_soportado' }[v] || 'inactivo'; }
 
@@ -397,7 +415,7 @@ document.addEventListener('click', async (ev) => {
     pintar(); return;
   }
   if (acc === 'desactivar-avisos') {
-    st.pushEstado = st.api.modo === 'demo' ? 'inactivo' : await desactivarAvisos(st.api);
+    st.pushEstado = st.api.modo === 'demo' ? 'inactivo' : await desactivarAvisos(st.api, { porCliente: true });
     st.flash = 'Desactivaste los avisos en este celular.'; pintar(); return;
   }
   if (acc === 'correo-avisos') {   // R2: preferencia de correo (toda la cuenta)
