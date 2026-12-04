@@ -228,3 +228,22 @@ test('R4 Más → Avisos: con el correo apagado en el servidor (disponible=false
   assert.ok(!t.includes('y por correo'), 'no se promete correo en el texto de privacidad');
   assert.ok(t.includes('data-accion="activar-avisos"'));
 });
+
+// ── Actualización sola (03-12) ──
+import { firmaAvisos, puedeRefrescar } from '../js/datos.js';
+test('firmaAvisos cambia con un aviso nuevo o al leer', () => {
+  const a = { avisos: [{ id: 1, leido: false }] };
+  assert.equal(firmaAvisos(a), '1n');
+  assert.notEqual(firmaAvisos(a), firmaAvisos({ avisos: [{ id: 2, leido: false }, { id: 1, leido: false }] }));
+  assert.notEqual(firmaAvisos(a), firmaAvisos({ avisos: [{ id: 1, leido: true }] }));
+  assert.equal(firmaAvisos(null), '');
+});
+test('puedeRefrescar no interrumpe hojas, escritura ni segundo plano', () => {
+  const base = { empresa: { ref: 'x' }, oculto: false, cargando: false, hoja: null, escribiendo: false };
+  assert.equal(puedeRefrescar(base), true);
+  assert.equal(puedeRefrescar({ ...base, hoja: 'algo' }), false);
+  assert.equal(puedeRefrescar({ ...base, escribiendo: true }), false);
+  assert.equal(puedeRefrescar({ ...base, oculto: true }), false);
+  assert.equal(puedeRefrescar({ ...base, cargando: true }), false);
+  assert.equal(puedeRefrescar({ ...base, empresa: null }), false);
+});

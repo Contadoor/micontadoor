@@ -2,7 +2,7 @@
 import { CONFIG } from './config.js';
 import { crearApiReal, crearApiDemo } from './api.js';
 import { demo } from './demo.js';
-import { permisos, rutaPermitida, mensajeError, validarContrasena, conTrabajos, conReporte, normalizarImpuestos, normalizarImpuestosAnio, normalizarPagos, normalizarCartasSii, normalizarTerminos, normalizarMisTerminos, normalizarSolicitudes, normalizarIncorporacion, normalizarConvenios, normalizarReuniones, normalizarHorarios, validarSoporte, normalizarAvisos } from './datos.js';
+import { permisos, rutaPermitida, mensajeError, validarContrasena, conTrabajos, conReporte, normalizarImpuestos, normalizarImpuestosAnio, normalizarPagos, normalizarCartasSii, normalizarTerminos, normalizarMisTerminos, normalizarSolicitudes, normalizarIncorporacion, normalizarConvenios, normalizarReuniones, normalizarHorarios, validarSoporte, normalizarAvisos, firmaAvisos, puedeRefrescar, REFRESCO_VOLVER_MS, REFRESCO_SONDEO_MS } from './datos.js';
 import { html, urlSegura, CORREO, sha256Hex, UUID } from './util.js';
 import { vIngreso, vRecuperar, vActivar, vTerminos, vFuera } from './vistas-acceso.js';
 import { tabs } from './vistas-comunes.js';
@@ -323,7 +323,10 @@ async function abrirDesdeAviso(url) {
   else await cargarAvisos().catch(() => {});
   st.hoja = null; ir(m[3]);
 }
-navigator.serviceWorker?.addEventListener?.('message', (ev) => { if (ev.data?.tipo === 'mc-abrir') abrirDesdeAviso(ev.data.url); });
+navigator.serviceWorker?.addEventListener?.('message', (ev) => {
+  if (ev.data?.tipo === 'mc-abrir') abrirDesdeAviso(ev.data.url);
+  else if (ev.data?.tipo === 'mc-actualizar') refrescarSolo('push');   // llegó una notificación con la app abierta
+});
 
 // ── Eventos ───────────────────────────────────────────────────────────────────────────────────────────────────
 document.addEventListener('click', async (ev) => {
@@ -528,8 +531,31 @@ window.addEventListener('hashchange', () => {
 // Privacidad: al pasar a segundo plano se difumina todo (vista previa del selector de apps sin montos).
 document.addEventListener('visibilitychange', () => {
   document.documentElement.classList.toggle('oculto', document.hidden);
-  if (!document.hidden && st.empresa && Date.now() - st.cargadoAt > 5 * 60 * 1000) cargarResumen().then(pintar).catch(manejarError);
+  if (!document.hidden && Date.now() - st.cargadoAt > REFRESCO_VOLVER_MS) refrescarSolo('volver');
 });
+
+// Actualización sola (03-12): al volver a la app, cada 60 s mientras está abierta (solo si hay novedades nuevas) y cuando llega
+// una notificación (mensaje del service worker). Nunca mientras hay una hoja/formulario abierto o se está escribiendo.
+let refrescando = false;
+function contextoRefresco() {
+  const ae = document.activeElement;
+  return { empresa: st.empresa, oculto: document.hidden, cargando: refrescando, hoja: st.hoja,
+           escribiendo: !!(ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) };
+}
+async function refrescarSolo(motivo) {
+  if (!puedeRefrescar(contextoRefresco())) return;
+  refrescando = true;
+  try {
+    if (motivo === 'sondeo' && st.api.capacidades?.novedades) {
+      const n = normalizarAvisos(await st.api.avisos(st.empresa.ref), st.perm);
+      if (firmaAvisos(n) === firmaAvisos(st.avisos)) return;     // nada nuevo: no se repinta
+    }
+    await cargarResumen();
+    if (puedeRefrescar({ ...contextoRefresco(), cargando: false })) pintar();
+  } catch (e) { if (ERR_CORTE.includes(e?.codigo)) await manejarError(e); }
+  finally { refrescando = false; }
+}
+setInterval(() => { if (!document.hidden) refrescarSolo('sondeo'); }, REFRESCO_SONDEO_MS);
 
 // ── Enlaces de los correos S2 (invitación) y S4 (restablecer) ────────────────────────────────────────────────────
 async function tomarEnlace() {
