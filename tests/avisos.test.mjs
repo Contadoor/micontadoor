@@ -266,3 +266,11 @@ test('avisos por defecto: se pide el permiso solo si nunca se pidió y el client
   assert.equal(debePedirPermiso(env, ahora), false);                                  // el cliente los apagó a propósito
   delete globalThis.localStorage;
 });
+
+test('aviso cotizaciones_listas (RRHH-AVISO-1): se acepta, lleva al Inicio y lo ven todos los accesos', async () => {
+  const { normalizarAvisos } = await import('../js/datos.js');
+  const n = normalizarAvisos({ ok: true, avisos: [{ id: 9, evento: 'cotizaciones_listas', titulo: 'Tus cotizaciones de noviembre están listas 💼', texto: 'Te enviamos a tu correo el aviso con el monto y cómo pagarlo. Vencen el día 11.', ruta: 'inicio' }] }, { verMiCuenta: false });
+  assert.equal(n.avisos.length, 1); assert.equal(n.avisos[0].ruta, 'inicio'); assert.equal(n.avisos[0].categoria, 'reporte');
+  const { bloqueNovedades } = await import('../js/vistas-avisos.js');
+  assert.ok(String(bloqueNovedades({ avisos: n })).includes('Tus cotizaciones de noviembre'));
+});

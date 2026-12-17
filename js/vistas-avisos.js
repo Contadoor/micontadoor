@@ -3,7 +3,7 @@ import { html, fecha, hora } from './util.js';
 import { I } from './iconos.js';
 import { sub, vacio } from './vistas-comunes.js';
 
-const ICO = { reporte_listo: ['i-a', I.grafico], factura_lista: ['i-v', I.documento], carta_sii: ['i-n', I.documento], fondos_recibidos: ['i-m', I.check], impuesto_pagado: ['i-v', I.check], cotizaciones_pagadas: ['i-v', I.check], pago_realizado: ['i-v', I.check], faltan_compras: ['i-n', I.documento], iva_vence: ['i-i', I.reloj], preiva_revisa: ['i-a', I.grafico], pago_confirmado: ['i-v', I.check], tramite_avanzo: ['i-m', I.llave], cobranza: ['i-n', I.tarjeta] };
+const ICO = { reporte_listo: ['i-a', I.grafico], factura_lista: ['i-v', I.documento], carta_sii: ['i-n', I.documento], fondos_recibidos: ['i-m', I.check], impuesto_pagado: ['i-v', I.check], cotizaciones_pagadas: ['i-v', I.check], cotizaciones_listas: ['i-a', I.documento], pago_realizado: ['i-v', I.check], faltan_compras: ['i-n', I.documento], iva_vence: ['i-i', I.reloj], preiva_revisa: ['i-a', I.grafico], pago_confirmado: ['i-v', I.check], tramite_avanzo: ['i-m', I.llave], cobranza: ['i-n', I.tarjeta] };
 
 function cuando(iso) {
   if (!iso) return '';
