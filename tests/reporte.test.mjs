@@ -134,3 +134,49 @@ test('R4 · D6/D5: reporte reabierto → «Información en revisión» sin monto
   const v = String(vReporte({ resumen: { secciones: { reporte: n } }, perm: {}, enlaceDoc: () => null }));
   assert.ok(v.includes('Estamos verificando la información de este período'));
 });
+
+// ── R6 / R6.1 (REPORTE-ENVIO-1): «Pendiente de meses anteriores» congelado en el cierre y aviso de convenios ──
+import { normalizarPendientes } from '../js/datos.js';
+const PEND = () => ({ atrasos: [{ tipo: 'f29', concepto: 'IVA', periodo: '2026-09', vence: '2026-10-20', monto: 100000, reajuste: 2100, intereses: 4500, total: 106600, girado: true, folio_giro: '9988' }],
+  servicios: { n: 2, monto: 79980, vence_desde: '2026-09-05' }, total: 186580 });
+const conPend = (p, extra = {}) => { const j = base(); j.seccion.datos.pendientes = p; Object.assign(j.seccion.datos, extra); return j; };
+
+test('R6.1 normalizarPendientes: estricto; lo inválido nunca se convierte en cero', () => {
+  assert.equal(normalizarPendientes(undefined), null); assert.equal(normalizarPendientes(null), null);
+  assert.equal(normalizarPendientes({ atrasos: [], servicios: null, total: 0 }), null);
+  const ok = normalizarPendientes(PEND());
+  assert.equal(ok.total, 186580); assert.equal(ok.atrasos[0].girado, true); assert.ok(!('folio_giro' in ok.atrasos[0]), 'folio del giro no pasa a la app');
+  const malos = [
+    (p) => { p.atrasos[0].reajuste = -120000; p.atrasos[0].total = -13400; p.total = 66580; },   // caso de ChatGPT
+    (p) => { p.atrasos[0].intereses = '4500'; }, (p) => { p.atrasos[0].monto = 1000.5; }, (p) => { p.atrasos[0].monto = 0; p.atrasos[0].total = 6600; p.total = 86580; },
+    (p) => { p.atrasos[0].total = 106601; p.total = 186581; }, (p) => { p.total = 186579; }, (p) => { p.atrasos[0].vence = '2026-02-30'; },
+    (p) => { p.atrasos[0].periodo = '2026-13'; }, (p) => { p.atrasos[0].concepto = ''; }, (p) => { p.atrasos[0].girado = 'si'; },
+    (p) => { p.servicios.n = 0; }, (p) => { p.servicios.monto = 2 ** 53; }, (p) => { p.atrasos = 'x'; }, (p) => { p.atrasos[0].monto = 2 ** 53; },
+  ];
+  malos.forEach((f, i) => { const p = PEND(); f(p); assert.equal(normalizarPendientes(p), 'invalido', 'malo ' + i); });
+});
+
+test('R6 pantalla: bloque de pendientes (mismo del correo), total = mes + pendientes; inválido → «En revisión» sin montos', () => {
+  let s = String(vReporte(ctx(conReporte(demo.resumen(demo.refs.rio), conPend(PEND())))));
+  assert.match(s, /Pendiente de meses anteriores/); assert.match(s, /girado por el SII/); assert.match(s, /106\.600/);
+  assert.match(s, /Total a pagar/); assert.ok(s.includes('1.179.849'), 'total = 993.269 + 186.580');
+  const j = conPend(PEND()); j.seccion.datos.pendientes.atrasos[0].reajuste = -120000; j.seccion.datos.pendientes.atrasos[0].total = -13400; j.seccion.datos.pendientes.total = 66580;
+  s = String(vReporte(ctx(conReporte(demo.resumen(demo.refs.rio), j))));
+  assert.match(s, /En revisión/); assert.ok(!s.includes('66.580') && !s.includes('13.400'), 'sin montos inválidos');
+  s = String(vReporte(ctx(conReporte(demo.resumen(demo.refs.rio), base()))));
+  assert.ok(!/Pendiente de meses anteriores/.test(s), 'cierre sin bloque → no se muestra');
+});
+
+test('R6 pantalla: revisa_convenios → remite a Convenios (no dice «sin convenios»)', () => {
+  let s = String(vReporte(ctx(conReporte(demo.resumen(demo.refs.rio), conPend(null, { convenios_estado: 'revisa_convenios' })))));
+  assert.match(s, /data-ir="convenios"/); assert.match(s, /este reporte no los incluye/);
+  s = String(vReporte(ctx(conReporte(demo.resumen(demo.refs.rio), conPend(null, { convenios_estado: 'ok' })))));
+  assert.ok(!/este reporte no los incluye/.test(s));
+});
+
+test('R6.1: la situación de hoy nunca dice «No declarado» si el servidor ya lo mapea; F29_SIN_DECLARAR no viene en avisos', () => {
+  const j = base(); j.seccion.datos.avisos = j.seccion.datos.avisos.filter((a) => a.codigo !== 'F29_SIN_DECLARAR');
+  j.seccion.datos.situacion_actual = { consultado_en: '2026-12-02T10:00:00Z', periodo: '2026-10', f29_estado: 'sin_dato', f29_vence: '2026-11-20' };
+  const s = String(vReporte(ctx(conReporte(demo.resumen(demo.refs.rio), j))));
+  assert.ok(!/sin declarar|No declarado/i.test(s)); assert.match(s, /Aún sin dato del SII/);
+});
