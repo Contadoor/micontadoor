@@ -21,18 +21,19 @@ export function vInicio(ctx) {
   const rep = datosDe(ctx.resumen, 'reporte');
   const cta = ctx.perm.verMiCuenta ? datosDe(ctx.resumen, 'mi_cuenta') : null;
   const acu = rep ? calcularAcumulado(rep.obligaciones, rep.periodo) : null;
-  const alDia = acu && acu.anteriores.length === 0 && (!cta || !(cta.vencido > 0));
+  const pend = rep && typeof rep.pendientes === 'object' ? rep.pendientes : null;   // R6: congelado en el cierre (mismo bloque del correo)
+  const alDia = acu && acu.anteriores.length === 0 && !pend && rep.pendientes !== 'invalido' && (!cta || !(cta.vencido > 0));
   let tarjetaMes = '';
   if (rep) {
     const mes = mesDe(rep.periodo);
-    if (rep.pagado && acu.anteriores.length === 0) {
+    if (rep.pagado && acu.anteriores.length === 0 && !pend) {
       tarjetaMes = html`<div class="card osc"><div class="hd"><h2>Tu mes de ${mes}</h2><span class="chip c-ok-d">Pagado ✓</span></div>
         <div class="big">${clp(rep.total_pagado_mes)}</div><div class="sm">${rep.resumen || ''}</div>
         <div class="dos"><button type="button" class="btn" data-ir="reporte">Ver mi reporte</button>${ctx.perm.verMiCuenta ? html`<button type="button" class="btn lin" data-ir="cuenta/pagado">Comprobantes</button>` : ''}</div></div>`;
     } else {
       tarjetaMes = html`<div class="card osc"><div class="hd"><h2>Tu mes de ${mes}</h2><span class="chip c-pend">Por pagar</span></div>
-        <div class="big">${clp(acu.total)}</div>
-        <div class="sm">Este mes ${clp(acu.totalMes)}${acu.anteriores.length ? html` + pendientes de ${listaMeses(acu.origenes)} ${clp(acu.totalAnteriores)}` : ''}${acu.incompleto ? ' · hay montos por confirmar con tu analista' : ''}</div>
+        <div class="big">${clp(acu.total + (pend ? pend.total : 0))}</div>
+        <div class="sm">Este mes ${clp(acu.totalMes)}${acu.anteriores.length ? html` + pendientes de ${listaMeses(acu.origenes)} ${clp(acu.totalAnteriores)}` : ''}${pend ? html` + pendiente de meses anteriores ${clp(pend.total)}` : ''}${acu.incompleto ? ' · hay montos por confirmar con tu analista' : ''}</div>
         <button type="button" class="btn" data-ir="reporte">Ver mi reporte</button></div>`;
     }
   } else {
@@ -93,6 +94,29 @@ function situacionHoy(rep) {
     <p class="xs m0 mt8">Esto es la situación actual; tu reporte de arriba queda tal como se validó al cierre.</p></div>`;
 }
 
+// R6 · «Pendiente de meses anteriores»: el MISMO bloque del correo, congelado en el cierre. Solo lo confirmado por tu analista.
+function bloquePendientes(rep, verFacturas) {
+  const p = rep.pendientes;
+  if (p === 'invalido') return html`<div class="card"><div class="hd"><h3 class="t15">Pendiente de meses anteriores</h3><span class="chip c-pend">En revisión</span></div>
+    <p class="xs m0">Tu equipo Contadoor está revisando estos montos. Cuando estén confirmados, aparecerán aquí.</p></div>`;
+  if (!p || typeof p !== 'object') return '';
+  const serv = verFacturas && p.servicios ? p.servicios : null;
+  const total = p.total - (p.servicios && !serv ? p.servicios.monto : 0);
+  return html`<div class="card arrastre"><div class="hd"><h3>Pendiente de meses anteriores</h3><span class="chip c-venc">Por regularizar</span></div>
+    ${p.atrasos.map((a) => html`<div class="fila"><div class="t"><b>${a.concepto} <span class="chip c-pend">de ${mesDe(a.periodo)}</span></b>
+        <span class="xs">vencía el ${fecha(a.vence)}${a.reajuste || a.intereses ? html` · ${clp(a.monto)} + reajuste ${clp(a.reajuste)} + intereses ${clp(a.intereses)}` : ''}${a.girado ? ' · girado por el SII' : ''}</span></div>
+      <div class="v"><b>${clp(a.total)}</b><span class="chip c-venc">Atrasado</span></div></div>`)}
+    ${serv ? html`<div class="fila"><div class="t"><b>Nuestros servicios</b><span class="xs">${serv.n === 1 ? '1 factura impaga' : html`${serv.n} facturas impagas`} · desde el ${fecha(serv.vence_desde)}</span></div>
+      <div class="v"><b>${clp(serv.monto)}</b><span class="chip c-venc">Por pagar</span></div></div>` : ''}
+    <div class="fila total"><div class="t"><b>Total pendiente</b></div><div class="v"><b>${clp(total)}</b></div></div>
+    <p class="xs m0 mt8">Montos confirmados al cierre del reporte del ${fecha(rep.cerrado_at || rep.enviado_at)}, con su reajuste e intereses. Si pagas después, tu analista los actualiza.</p></div>`;
+}
+// R6 · el cierre no trae los convenios congelados (reporte anterior): no decimos «sin convenios», remitimos a la tarjeta en vivo.
+function avisoConvenios(rep) {
+  if (rep.convenios_estado !== 'revisa_convenios') return '';
+  return html`<div class="aviso" role="note">${I.info}<div>Revisa tus convenios de pago vigentes en <button type="button" class="link" data-ir="convenios">Convenios</button>: este reporte no los incluye.</div></div>`;
+}
+
 export function vReporte(ctx) {
   const rep = datosDe(ctx.resumen, 'reporte');
   const secRep = ctx.resumen?.secciones?.reporte;
@@ -102,7 +126,12 @@ export function vReporte(ctx) {
   const acu = calcularAcumulado(rep.obligaciones, rep.periodo);
   const mes = mesDe(rep.periodo);
   const hayAnt = acu.anteriores.length > 0;
-  const top = hayAnt
+  const pend = typeof rep.pendientes === 'object' && rep.pendientes ? rep.pendientes : null;
+  const pendVisible = pend ? pend.total - (pend.servicios && !ctx.perm.verFacturas ? pend.servicios.monto : 0) : 0;
+  const top = pendVisible > 0 && !hayAnt
+    ? html`<div class="card osc"><div class="hd"><h2>Total a pagar</h2><span class="chip c-ok-d">${rep.validado ? 'Validado por Contadoor' : 'Confirmado'}</span></div><div class="big">${clp(acu.totalMes + pendVisible)}</div>
+        <div class="sm">Este mes ${clp(acu.totalMes)} + pendiente de meses anteriores ${clp(pendVisible)}</div></div>`
+    : hayAnt
     ? html`<div class="card osc"><div class="hd"><h2>Total a pagar</h2>${acu.incompleto ? html`<span class="chip c-pend">Falta confirmar</span>` : html`<span class="chip c-ok-d">${rep.validado ? 'Validado por Contadoor' : 'Confirmado'}</span>`}</div><div class="big">${clp(acu.total)}</div>
         <div class="sm">Este mes ${clp(acu.totalMes)} + pendientes acumulados ${clp(acu.totalAnteriores)} (${listaMeses(acu.origenes)})${acu.incompleto ? ' · más los montos por confirmar' : ''}</div></div>`
     : html`<div class="card osc"><div class="hd"><h2>Lo que pagas por ${mes}</h2><span class="chip c-ok-d">${rep.validado ? 'Validado por Contadoor' : 'Confirmado'}</span></div>
@@ -117,7 +146,7 @@ export function vReporte(ctx) {
     ? html`<div class="fila"><div class="t"><b>Nuestros servicios del mes</b><span class="xs">Factura N° ${rep.servicios.folio} · ${mes}</span></div><div class="v"><b>${clp(rep.servicios.monto)}</b><span class="chip ${rep.servicios.estado === 'pagada' ? 'c-ok' : rep.servicios.estado === 'emitida' ? 'c-gris' : 'c-pend'}">${rep.servicios.estado === 'pagada' ? 'Pagada' : rep.servicios.estado === 'emitida' ? 'Emitida' : 'Por pagar'}</span></div></div>` : '';
   return html`${sub('Reporte mensual', { chip: html`<span class="chip c-conc">${periodoTitulo(rep.periodo)}</span>` })}<div class="sec">
     <div class="seg" role="group" aria-label="Vista"><button type="button" class="on" aria-pressed="true">Este mes</button><button type="button" data-ir="historial" aria-pressed="false">Historial</button></div>
-    ${top}${rep.rrhh === 'verificando' ? html`<div class="card"><div class="fila"><div class="t"><b>Remuneraciones</b><span class="xs">Estamos verificando la información de este período.</span></div></div></div>` : ''}${avisosAlCierre(rep)}${situacionHoy(rep)}${arrastre}
+    ${top}${rep.rrhh === 'verificando' ? html`<div class="card"><div class="fila"><div class="t"><b>Remuneraciones</b><span class="xs">Estamos verificando la información de este período.</span></div></div></div>` : ''}${avisosAlCierre(rep)}${avisoConvenios(rep)}${situacionHoy(rep)}${bloquePendientes(rep, ctx.perm.verFacturas)}${arrastre}
     ${rep.calculo?.length ? html`<div class="card"><h3 class="t15">¿Cómo llegamos a tu impuesto?</h3>${rep.calculo.map(paso)}<div class="total-l"><span>Total F29</span><span>${clp(rep.total_f29)}</span></div></div>` : ''}
     ${rep.comentario ? html`<div class="nota"><b>Comentario de tu analista</b><div class="cuerpo">"${rep.comentario}"</div></div>` : ''}
     ${serv || rep.ppm_acumulado != null ? html`<div class="card">${serv}${rep.ppm_acumulado != null ? html`<div class="fila"><div class="t"><b>PPM acumulado del año</b><span class="xs">a cuenta de la renta de abril</span></div><div class="v"><b>${clp(rep.ppm_acumulado)}</b></div></div>` : ''}</div>` : ''}
