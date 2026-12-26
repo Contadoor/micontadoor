@@ -550,7 +550,38 @@ export function normalizarReporte(j) {
     total_pagado_mes: pagado ? delMes.reduce((x, o) => x + o.monto, 0) : null,
     obligaciones, calculo, total_f29: pesos(d.total_f29), servicios: s, avisos, historial, rrhh: rr,
     cerrado_at: fechaOk(d.foto?.cerrado_at) || fechaOk(d.enviado_at), situacion_actual: sa,
+    // R6: pendientes congelados (null = no hay / cierre anterior; 'invalido' = no se muestran montos) y convenios: 'revisa_convenios' =
+    // el cierre no trae el bloque (anterior a R6) → la app remite a la tarjeta de Convenios en vivo en vez de decir «sin convenios».
+    pendientes: normalizarPendientes(d.pendientes), convenios_estado: d.convenios_estado === 'revisa_convenios' ? 'revisa_convenios' : 'ok',
   } };
+}
+// R6.1 (REPORTE-ENVIO-1): «Pendiente de meses anteriores» CONGELADO en el cierre (mismo bloque del correo). Solo lo confirmado.
+//   pendientes: { atrasos:[{tipo, concepto, periodo, vence, monto, reajuste, intereses, total, girado, folio_giro}], servicios:{n, monto, vence_desde}|null, total }
+//   Validación estricta (igual al generador del correo): enteros seguros ≥ 0, total = suma de componentes. Lo inválido NO se convierte en cero:
+//   la sección queda 'invalido' y la pantalla no muestra montos («en revisión»).
+const entSeguro = (n) => Number.isSafeInteger(n) && n >= 0;
+const FECHA_ISO = /^(\d{4})-(\d{2})-(\d{2})$/;
+const fechaReal = (f) => { const m = FECHA_ISO.exec(String(f ?? '')); if (!m) return false; const a = +m[1], me = +m[2], d = +m[3];
+  return me >= 1 && me <= 12 && d >= 1 && d <= [31, (a % 4 === 0 && a % 100 !== 0) || a % 400 === 0 ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][me - 1]; };
+export function normalizarPendientes(p) {
+  if (p === undefined || p === null) return null;                       // cierre sin bloque (anterior a R6) → no se muestra
+  if (typeof p !== 'object' || !Array.isArray(p.atrasos)) return 'invalido';
+  let suma = 0; const atrasos = [];
+  for (const a of p.atrasos) {
+    if (!a || typeof a !== 'object' || !texto(a.concepto, 80) || !PER_GUION.test(String(a.periodo)) || !fechaReal(a.vence)) return 'invalido';
+    if (!entSeguro(a.monto) || a.monto <= 0 || !entSeguro(a.reajuste) || !entSeguro(a.intereses) || !entSeguro(a.total)) return 'invalido';
+    if (a.total !== a.monto + a.reajuste + a.intereses || typeof a.girado !== 'boolean') return 'invalido';
+    suma += a.total;
+    atrasos.push({ concepto: texto(a.concepto, 80), periodo: a.periodo, vence: a.vence, monto: a.monto, reajuste: a.reajuste, intereses: a.intereses, total: a.total, girado: a.girado });
+  }
+  let servicios = null;
+  if (p.servicios !== null && p.servicios !== undefined) {
+    const v = p.servicios;
+    if (typeof v !== 'object' || !entSeguro(v.n) || v.n < 1 || !entSeguro(v.monto) || v.monto < 1 || !fechaReal(v.vence_desde)) return 'invalido';
+    servicios = { n: v.n, monto: v.monto, vence_desde: v.vence_desde }; suma += v.monto;
+  }
+  if (!entSeguro(p.total) || p.total !== suma) return 'invalido';
+  return atrasos.length || servicios ? { atrasos, servicios, total: suma } : null;
 }
 /** Copia del resumen con la sección 'reporte' tomada de mc.mi_reporte. Sin permiso: no se toca. Error: «aún no publicado» con aviso. */
 export function conReporte(resumen, respuesta) {
@@ -593,7 +624,7 @@ export function textoAvisoReporte(a) {
 //     impuesto_unico,ppm,ppm_tasa,recargos,total_a_pagar}, pago:{estado,fuente:'sii'|'contadoor',fecha}|null }] }
 // Fail-closed: si no llegan exactamente los 12 meses en orden, es un error (nunca se rellena ni se inventa un mes).
 export const ESTADOS_PAGO = Object.freeze({
-  pagado: ['c-ok', 'Pagado'], postergado: ['c-pend', 'Postergado'], pendiente: ['c-venc', 'Pendiente de pago'], girado: ['c-venc', 'Girado'],
+  pagado: ['c-ok', 'Pagado'], postergado: ['c-pend', 'Postergado'], pendiente: ['c-venc', 'Pendiente de pago'], girado: ['c-gris', 'En convenio TGR'],   // R6.1: deuda en convenio con la Tesorería (dato operativo, no un atraso confirmado)
   nada_que_pagar: ['c-gris', 'Sin monto a pagar'], sin_informacion: ['c-gris', 'Pago por confirmar'],
 });
 const ESTADOS_F29_ANIO = new Set([...ESTADOS_F29, 'futuro']);
